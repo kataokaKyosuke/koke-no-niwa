@@ -75,6 +75,28 @@
         background:#3c5a2e;
       }
       canvas#garden{ display:block; width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; cursor:pointer; touch-action:manipulation; }
+      /* ---------- container shapes (moss terrarium, looks only) ---------- */
+      #mossGlass::before{
+        content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
+        background:linear-gradient(115deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.05) 24%, rgba(255,255,255,0) 42%);
+      }
+      .terrarium.cont-bowl{ border-radius:18px 18px 64px 64px; }
+      .terrarium.cont-bowl .glass{ border-radius:20px 20px 120px 120px / 20px 20px 56px 56px; }
+      .terrarium.cont-dome{ border-radius:18px 18px 14px 14px; }
+      .terrarium.cont-dome .glass{ border-radius:50% 50% 10px 10px / 30% 30% 10px 10px; }
+      .terrarium.cont-dome .glass::after{
+        content:""; position:absolute; top:5px; left:50%; transform:translateX(-50%); z-index:3; pointer-events:none;
+        width:24px; height:24px; border-radius:50%;
+        background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), rgba(255,255,255,.18) 60%, rgba(255,255,255,.05));
+        box-shadow:inset 0 0 0 2px rgba(255,255,255,.25);
+      }
+      .terrarium.cont-bottle .glass{ border-radius:30px; }
+      .terrarium.cont-bottle .glass::after{
+        content:""; position:absolute; top:0; left:50%; transform:translateX(-50%); z-index:3; pointer-events:none;
+        width:118px; height:20px; border-radius:0 0 12px 12px;
+        background:linear-gradient(180deg, #cfa96f, #a97c46);
+        box-shadow:inset 0 -3px 0 rgba(0,0,0,.18), 0 2px 5px rgba(0,0,0,.25);
+      }
       canvas#cxGarden{ display:block; width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; cursor:pointer; touch-action:manipulation; }
       .toast{
         min-height:26px; margin-top:8px; color:#fdf6d8; font-size:13.5px; line-height:1.5;
@@ -223,8 +245,8 @@
 
       <div id="mossScreen">
       <!-- terrarium -->
-      <div class="terrarium">
-        <div class="glass">
+      <div class="terrarium" id="mossTerrarium">
+        <div class="glass" id="mossGlass">
           <canvas id="garden" width="448" height="280" aria-label="苔のテラリウム。マスをタップして苔を植えたり水をやったりできます"></canvas>
         </div>
         <div class="toast" id="toast" role="status"></div>
@@ -254,6 +276,15 @@
             <button data-light="0" aria-pressed="false">日陰</button>
             <button data-light="1" aria-pressed="true">木漏れ日</button>
             <button data-light="2" aria-pressed="false">日なた</button>
+          </div>
+        </div>
+        <div class="row">
+          <span class="grouplabel">入れ物（苔リウムの形・見た目だけ変わります）</span>
+          <div class="seg" role="group" aria-label="入れ物の切り替え" id="containerSeg">
+            <button data-container="tank" aria-pressed="true">水槽</button>
+            <button data-container="bowl" aria-pressed="false">丸ボウル</button>
+            <button data-container="dome" aria-pressed="false">ドーム</button>
+            <button data-container="bottle" aria-pressed="false">ボトル</button>
           </div>
         </div>
         <div class="row">
@@ -864,7 +895,7 @@
       }
       return {
         v:1, day:1, tickInDay:0, drops:0,
-        light:1, sound:false, seenHelp:false,
+        light:1, container:'tank', sound:false, seenHelp:false,
         unlocked:{ hai:true, suna:true },
         stock:{}, matured:{},
         storySeen:{}, fusa:{},
@@ -895,6 +926,7 @@
       });
       Object.keys(state.matured||{}).forEach(function(id){ state.fusa[id]=true; });
     })();
+    (function migrateContainer(){ if(!state.container) state.container='tank'; })();
     (function migrateCaudex(){ if(!state.caudex) state.caudex=freshCaudex(); if(!state.caudex.pots) state.caudex.pots=freshCaudex().pots; if(!state.caudex.unlocked) state.caudex.unlocked={gra:true,ade:true}; if(!state.caudex.seeds) state.caudex.seeds={gra:10,ade:10}; if(state.caudex.money===undefined) state.caudex.money=0; if(state.caudex.selectedPot===undefined) state.caudex.selectedPot=-1; state.caudex.pots.forEach(function(pt){ if(pt){ if(pt.sizeVar===undefined) pt.sizeVar=1; if(pt.formQ===undefined) pt.formQ=1; if(pt.variant===undefined) pt.variant=0; } }); })();
 
     /* ================= helpers ================= */
@@ -1784,6 +1816,21 @@
       });
     });
 
+    /* container (terrarium shape) segmented */
+    var CONTAINER_NAMES = { tank:'水槽', bowl:'丸ボウル', dome:'ドーム', bottle:'ボトル' };
+    var containerBtns = $('containerSeg').querySelectorAll('button');
+    function applyContainer(){
+      var c = state.container || 'tank';
+      var t = $('mossTerrarium'); if(t) t.className = 'terrarium cont-' + c;
+      containerBtns.forEach(function(b){ b.setAttribute('aria-pressed', (b.dataset.container===c)?'true':'false'); });
+    }
+    containerBtns.forEach(function(b){
+      b.addEventListener('click', function(){
+        state.container = b.dataset.container; applyContainer(); save();
+        toast('入れ物を「'+CONTAINER_NAMES[state.container]+'」にしました。');
+      });
+    });
+
     /* tools */
     function syncTools(){
       $('mistBtn').setAttribute('aria-pressed', selectedTool==='mist'?'true':'false');
@@ -2009,7 +2056,7 @@
       clearTimeout(resetTimer);
       try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
       state = freshState(); selectedTool=null; raining=0; eveningFrames=0;
-      syncLight(); buildMossCards(); buildDecoCards(); buildZukan(); buildSeedCards(); renderCaudex(); updateHUD();
+      syncLight(); applyContainer(); buildMossCards(); buildDecoCards(); buildZukan(); buildSeedCards(); renderCaudex(); updateHUD();
       buildMemoryList(); updateStoryPanel();
       $('helpOverlay').hidden=true;
       showStory('prologue');
@@ -2023,7 +2070,7 @@
     /* ================= main loops ================= */
     buildMossCards(); buildDecoCards(); buildZukan(); buildSeedCards(); renderCaudex();
     buildMemoryList(); updateStoryPanel();
-    syncLight(); updateHUD();
+    syncLight(); applyContainer(); updateHUD();
     if(state.sound){ /* restore label only; audio starts on first tap */ $('soundBtn').textContent='サウンド ON'; $('soundBtn').setAttribute('aria-pressed','true'); }
     if(!state.storySeen.prologue){
       /* first meeting with the garden & notebook (also for players migrating from an older save) */
