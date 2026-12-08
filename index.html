@@ -97,6 +97,27 @@
         background:linear-gradient(180deg, #cfa96f, #a97c46);
         box-shadow:inset 0 -3px 0 rgba(0,0,0,.18), 0 2px 5px rgba(0,0,0,.25);
       }
+      /* ---------- shelf (multiple bottles layout) ---------- */
+      .shelf{
+        margin-top:10px; padding:12px 10px 14px; border-radius:10px;
+        background:linear-gradient(180deg, #8a6a44, #75572f);
+        box-shadow:inset 0 0 0 2px rgba(0,0,0,.18), inset 0 -14px 0 rgba(0,0,0,.12);
+      }
+      .shelf.layout-row{ display:flex; flex-wrap:wrap; gap:12px; justify-content:center; }
+      .shelf.layout-shelf2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+      .shelf-item{ min-width:150px; max-width:230px; flex:1 1 160px; }
+      .shelf.layout-shelf2 .shelf-item{ max-width:none; }
+      .terrarium.mini{ padding:5px; border-radius:10px; }
+      .terrarium.mini .glass{ border-radius:6px; }
+      .terrarium.mini canvas{ display:block; width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; }
+      .shelf-label{ color:#fdf6d8; font-size:12.5px; font-weight:700; text-align:center; margin-top:6px; text-shadow:0 1px 2px rgba(0,0,0,.5); }
+      .shelf-btns{ display:flex; gap:6px; justify-content:center; margin-top:5px; }
+      .shelf-btns button{
+        border:2px solid rgba(0,0,0,.25); background:#fdf6d8; color:#4a3517; border-radius:8px;
+        padding:4px 10px; font-size:12.5px; font-weight:700; cursor:pointer; font-family:inherit;
+      }
+      .shelf-btns button[aria-pressed="true"]{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+      .shelf-btns button:disabled{ opacity:.45; cursor:default; }
       canvas#cxGarden{ display:block; width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; cursor:pointer; touch-action:manipulation; }
       .toast{
         min-height:26px; margin-top:8px; color:#fdf6d8; font-size:13.5px; line-height:1.5;
@@ -252,6 +273,21 @@
         <div class="toast" id="toast" role="status"></div>
       </div>
 
+      <!-- shelf / layout -->
+      <section class="panel" aria-label="瓶のレイアウト">
+        <h2 class="px">瓶をならべる</h2>
+        <p class="sub">苔リウムの瓶は最大4つまで作れます。棚で順番を入れ替えたり、育てる瓶を切り替えたりできます。選んでいない瓶の苔も、ゆっくり育ち続けます（しずくもたまります）。入れ物の形は瓶ごとに変えられます。</p>
+        <div class="row">
+          <span class="grouplabel">ならべ方</span>
+          <div class="seg" role="group" aria-label="ならべ方の切り替え" id="layoutSeg">
+            <button data-layout="row" aria-pressed="true">いちれつ</button>
+            <button data-layout="shelf2" aria-pressed="false">2だん棚</button>
+          </div>
+          <button class="toolbtn" id="addBottleBtn">新しい瓶を買う（しずく25）</button>
+        </div>
+        <div class="shelf layout-row" id="shelf"></div>
+      </section>
+
       <!-- story -->
       <section class="panel story-panel" aria-label="ものがたり">
         <div class="story-head">
@@ -404,6 +440,7 @@
           <li><b>水やり：</b>「霧吹き」はタップした場所を湿らせ、「雨」は庭全体を湿らせます。湿り気は時間で少しずつ乾きます。</li>
           <li><b>日光：</b>「日なた／木漏れ日／日陰」を切り替えられます。苔ごとの好みは図鑑で確認できます。</li>
           <li><b>しずく：</b>元気に育った苔にたまる水色のしずくをタップで集めると、新しい苔や飾りと交換できます。</li>
+          <li><b>瓶をならべる：</b>苔リウムの瓶は最大4つまで作って、棚にレイアウトできます。瓶ごとに「入れ物」の形も変えられます。選んでいない瓶の苔もゆっくり育ちます。</li>
           <li><b>実生ハウス：</b>塊根植物やアガベを種から育てる、苔とは別の環境です。最初はグラキリスとアデニウムの種を10粒ずつ持っています。種ごとに発芽率や発芽までの日数が違い、発芽しない種もあります。育った株はステータスから売れて、そのお金で新しい種が買えます。成熟した株同士は受粉で種が取れます。ヒーターで温度、腰水・霧吹き・換気で湿度、ライトの強さを管理します。好みに合うと早く育ち、合わなくても枯れません。</li>
           <li><b>ものがたり：</b>祖母のノートと、庭に住むカエル「うるおい」のお話です。苔を育てていくと、少しずつ新しい章が開きます。読んだお話は「思い出」からいつでも読み返せます。急ぐ必要はありません。</li>
         </ul>
@@ -888,11 +925,15 @@
     var SAVE_KEY = 'kokenoniwa-save-v1';
     var state = null;
 
-    function freshState(){
+    function freshCells(){
       var cells = [];
       for (var i=0;i<COLS*ROWS;i++){
         cells.push({ terrain: TERRAIN[i], moist: TERRAIN[i]===1 ? 100 : 50, moss:null, deco:null });
       }
+      return cells;
+    }
+    function freshState(){
+      var cells = freshCells();
       return {
         v:1, day:1, tickInDay:0, drops:0,
         light:1, container:'tank', sound:false, seenHelp:false,
@@ -900,7 +941,9 @@
         stock:{}, matured:{},
         storySeen:{}, fusa:{},
         selected:{ kind:'moss', id:'hai' }, caudex: freshCaudex(),
-        cells:cells
+        cells:cells,
+        gardens:[{ container:'tank', cells:cells }],
+        activeGarden:0, shelfLayout:'row'
       };
     }
     function save(){
@@ -927,6 +970,17 @@
       Object.keys(state.matured||{}).forEach(function(id){ state.fusa[id]=true; });
     })();
     (function migrateContainer(){ if(!state.container) state.container='tank'; })();
+    (function migrateGardens(){
+      if(!state.gardens || !state.gardens.length){
+        state.gardens=[{ container: state.container||'tank', cells: state.cells }];
+        state.activeGarden=0;
+      }
+      if(state.activeGarden===undefined || state.activeGarden<0 || state.activeGarden>=state.gardens.length) state.activeGarden=0;
+      if(!state.shelfLayout) state.shelfLayout='row';
+      /* re-link: state.cells always points at the active garden's cells */
+      state.cells = state.gardens[state.activeGarden].cells;
+      state.container = state.gardens[state.activeGarden].container || 'tank';
+    })();
     (function migrateCaudex(){ if(!state.caudex) state.caudex=freshCaudex(); if(!state.caudex.pots) state.caudex.pots=freshCaudex().pots; if(!state.caudex.unlocked) state.caudex.unlocked={gra:true,ade:true}; if(!state.caudex.seeds) state.caudex.seeds={gra:10,ade:10}; if(state.caudex.money===undefined) state.caudex.money=0; if(state.caudex.selectedPot===undefined) state.caudex.selectedPot=-1; state.caudex.pots.forEach(function(pt){ if(pt){ if(pt.sizeVar===undefined) pt.sizeVar=1; if(pt.formQ===undefined) pt.formQ=1; if(pt.variant===undefined) pt.variant=0; } }); })();
 
     /* ================= helpers ================= */
@@ -1086,6 +1140,7 @@
     function cellIndex(cell){ return state.cells.indexOf(cell); }
 
     var DAY_TICKS = 26;
+    var shelfTickCounter = 0;
     function tick(){
       if(state && state.sound && AC && !bgmTimer) startBgm();
       state.tickInDay++;
@@ -1128,11 +1183,48 @@
           }
         }
       });
+      /* other bottles keep growing quietly (no toasts) */
+      if(state.gardens){
+        state.gardens.forEach(function(gd, gi){
+          if(gi===state.activeGarden) return;
+          var saveCells = state.cells; state.cells = gd.cells; /* helpers read state.cells */
+          gd.cells.forEach(function(cell, idx){
+            if(cell.terrain===1){ cell.moist=100; }
+            else{
+              cell.moist -= 1.1;
+              if(nearWater(idx)) cell.moist += 0.8;
+              if(raining>0) cell.moist += 9;
+              cell.moist = Math.max(0, Math.min(100, cell.moist));
+            }
+            if(cell.moss){
+              var def = MOSS[cell.moss.id];
+              var score = conditionScore(cell, def);
+              cell.moss.happy += (score - cell.moss.happy)*0.25;
+              if(cell.moss.stage<3){
+                cell.moss.growth += score*3.2;
+                if(cell.moss.growth>=100){
+                  cell.moss.growth=0; cell.moss.stage++;
+                  if(cell.moss.stage>=2) state.fusa[cell.moss.id]=true;
+                  if(cell.moss.stage===3 && !state.matured[cell.moss.id]){
+                    state.matured[cell.moss.id]=true; state.drops += 2;
+                  }
+                  buildZukan();
+                }
+              } else if(cell.moss.happy>0.55){
+                cell.moss.dropT += score;
+                if(cell.moss.dropT>26 && !cell.moss.drop){ cell.moss.drop=true; cell.moss.dropT=0; }
+              }
+            }
+          });
+          state.cells = saveCells;
+        });
+      }
       growCaudex();
       if(raining>0) raining--;
       updateHUD();
       updateStoryPanel();
       checkStory();
+      if(++shelfTickCounter>=10){ shelfTickCounter=0; renderShelf(); }
       save();
     }
 
@@ -1816,19 +1908,101 @@
       });
     });
 
-    /* container (terrarium shape) segmented */
+    /* container (terrarium shape) segmented — per garden */
     var CONTAINER_NAMES = { tank:'水槽', bowl:'丸ボウル', dome:'ドーム', bottle:'ボトル' };
     var containerBtns = $('containerSeg').querySelectorAll('button');
+    function activeGardenDef(){
+      if(state.gardens && state.gardens.length) return state.gardens[state.activeGarden||0];
+      return { container: state.container||'tank', cells: state.cells };
+    }
     function applyContainer(){
-      var c = state.container || 'tank';
+      var c = activeGardenDef().container || 'tank';
+      state.container = c;
       var t = $('mossTerrarium'); if(t) t.className = 'terrarium cont-' + c;
       containerBtns.forEach(function(b){ b.setAttribute('aria-pressed', (b.dataset.container===c)?'true':'false'); });
     }
     containerBtns.forEach(function(b){
       b.addEventListener('click', function(){
-        state.container = b.dataset.container; applyContainer(); save();
-        toast('入れ物を「'+CONTAINER_NAMES[state.container]+'」にしました。');
+        activeGardenDef().container = b.dataset.container;
+        applyContainer(); save(); renderShelf();
+        toast('入れ物を「'+CONTAINER_NAMES[b.dataset.container]+'」にしました。');
       });
+    });
+
+    /* ================= shelf (multiple bottles) ================= */
+    var BOTTLE_COST = 25, MAX_BOTTLES = 4;
+    function renderThumb(cnv, cells){
+      var saveCtx = ctx, saveCells = state.cells;
+      var g = cnv.getContext('2d');
+      ctx = g; state.cells = cells;
+      g.save(); g.scale(cnv.width/448, cnv.height/280);
+      draw();
+      g.restore();
+      ctx = saveCtx; state.cells = saveCells;
+    }
+    function setActiveGarden(i){
+      if(!state.gardens || i<0 || i>=state.gardens.length) return;
+      state.activeGarden = i;
+      state.cells = state.gardens[i].cells;
+      applyContainer(); updateHUD(); renderShelf(); save();
+      toast((i+1)+'つめの瓶を育てます。');
+      window.scrollTo({ top:0, behavior:'smooth' });
+    }
+    function renderShelf(){
+      var shelf = $('shelf'); if(!shelf || !state.gardens) return;
+      shelf.className = 'shelf layout-' + (state.shelfLayout||'row');
+      document.querySelectorAll('#layoutSeg button').forEach(function(b){
+        b.setAttribute('aria-pressed', (b.dataset.layout===(state.shelfLayout||'row'))?'true':'false');
+      });
+      var addBtn = $('addBottleBtn');
+      if(addBtn) addBtn.disabled = state.gardens.length>=MAX_BOTTLES;
+      shelf.innerHTML = '';
+      state.gardens.forEach(function(gd, i){
+        var item = document.createElement('div'); item.className='shelf-item';
+        var mini = document.createElement('div'); mini.className='terrarium mini cont-' + (gd.container||'tank');
+        var glass = document.createElement('div'); glass.className='glass';
+        var cnv = document.createElement('canvas'); cnv.width=224; cnv.height=140;
+        glass.appendChild(cnv); mini.appendChild(glass); item.appendChild(mini);
+        var label = document.createElement('div'); label.className='shelf-label';
+        label.textContent = (i+1)+'つめの瓶（'+CONTAINER_NAMES[gd.container||'tank']+'）';
+        item.appendChild(label);
+        var btns = document.createElement('div'); btns.className='shelf-btns';
+        var bL = document.createElement('button'); bL.textContent='◀'; bL.disabled = i===0;
+        bL.addEventListener('click', function(){ moveBottle(i,-1); });
+        var bUse = document.createElement('button');
+        bUse.textContent = (i===state.activeGarden) ? '育て中' : '育てる';
+        bUse.setAttribute('aria-pressed', (i===state.activeGarden)?'true':'false');
+        bUse.addEventListener('click', function(){ setActiveGarden(i); });
+        var bR = document.createElement('button'); bR.textContent='▶'; bR.disabled = i===state.gardens.length-1;
+        bR.addEventListener('click', function(){ moveBottle(i,1); });
+        btns.appendChild(bL); btns.appendChild(bUse); btns.appendChild(bR);
+        item.appendChild(btns);
+        shelf.appendChild(item);
+        renderThumb(cnv, gd.cells);
+      });
+    }
+    function moveBottle(i, dir){
+      var j = i+dir;
+      if(j<0 || j>=state.gardens.length) return;
+      var tmp = state.gardens[i]; state.gardens[i]=state.gardens[j]; state.gardens[j]=tmp;
+      if(state.activeGarden===i) state.activeGarden=j;
+      else if(state.activeGarden===j) state.activeGarden=i;
+      renderShelf(); save();
+    }
+    document.querySelectorAll('#layoutSeg button').forEach(function(b){
+      b.addEventListener('click', function(){
+        state.shelfLayout = b.dataset.layout; renderShelf(); save();
+        toast('ならべ方を「'+(b.dataset.layout==='shelf2'?'2だん棚':'いちれつ')+'」にしました。');
+      });
+    });
+    $('addBottleBtn').addEventListener('click', function(){
+      if(state.gardens.length>=MAX_BOTTLES){ toast('瓶は'+MAX_BOTTLES+'つまでです。'); return; }
+      if(state.drops < BOTTLE_COST){ toast('しずくが足りません（あと'+(BOTTLE_COST-state.drops)+'こ）。元気な苔のしずくを集めましょう。'); return; }
+      state.drops -= BOTTLE_COST;
+      state.gardens.push({ container:'tank', cells: freshCells() });
+      updateHUD(); renderShelf(); save();
+      toast('新しい瓶が増えました（'+state.gardens.length+'つめ）。棚で「育てる」を押すと切り替わります。');
+      playChime();
     });
 
     /* tools */
@@ -2056,7 +2230,7 @@
       clearTimeout(resetTimer);
       try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
       state = freshState(); selectedTool=null; raining=0; eveningFrames=0;
-      syncLight(); applyContainer(); buildMossCards(); buildDecoCards(); buildZukan(); buildSeedCards(); renderCaudex(); updateHUD();
+      syncLight(); applyContainer(); buildMossCards(); buildDecoCards(); buildZukan(); buildSeedCards(); renderCaudex(); renderShelf(); updateHUD();
       buildMemoryList(); updateStoryPanel();
       $('helpOverlay').hidden=true;
       showStory('prologue');
@@ -2070,7 +2244,7 @@
     /* ================= main loops ================= */
     buildMossCards(); buildDecoCards(); buildZukan(); buildSeedCards(); renderCaudex();
     buildMemoryList(); updateStoryPanel();
-    syncLight(); applyContainer(); updateHUD();
+    syncLight(); applyContainer(); renderShelf(); updateHUD();
     if(state.sound){ /* restore label only; audio starts on first tap */ $('soundBtn').textContent='サウンド ON'; $('soundBtn').setAttribute('aria-pressed','true'); }
     if(!state.storySeen.prologue){
       /* first meeting with the garden & notebook (also for players migrating from an older save) */
