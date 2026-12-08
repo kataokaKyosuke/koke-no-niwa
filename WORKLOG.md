@@ -6,4 +6,4 @@
 |---|---|---|---|---|
 | 2026-12-08 | KanNishiura | feat/kan-caudex-status-economy | index.html（実生ハウス：ステータス・経済・発芽難易度）／README／CHANGELOG／CONTRIBUTING／WORKLOG | PR #1 に追加コミット |
 | 2026-12-08 | 先生 | feat/sensei-container-shapes | index.html（苔の庭：入れ物の形の切り替え）／README／CHANGELOG／WORKLOG | 完了（PR #3 マージ済み） |
-| 2026-12-08 | 先生 | feat/sensei-multi-bottle-layout | index.html（苔の庭：複数瓶と棚レイアウト）／README／CHANGELOG／WORKLOG | 作業中 |
+| 2026-12-08 | 先生 | feat/sensei-multi-bottle-layout | index.html（苔の庭：複数瓶と棚レイアウト）／README／CHANGELOG／WORKLOG | 完了（PR #4 マージ済み） |
