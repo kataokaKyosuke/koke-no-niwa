@@ -1,0 +1,1503 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>こけの庭</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      :root{
+        --bg:#e9f0dd; --bg2:#dce8c8; --panel:#fbfdf4; --panel2:#f1f6e4;
+        --ink:#243520; --ink-soft:#5a6e50; --line:#b9cba0;
+        --accent:#4e7d3a; --accent2:#79a85b; --accent-ink:#ffffff;
+        --water:#3d7ea6; --drop:#57b6d9; --warn:#a4762a;
+        --shadow:0 2px 0 rgba(46,74,32,.18), 0 10px 24px rgba(46,74,32,.10);
+        --radius:10px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#131a11; --bg2:#0f150d; --panel:#1e2a1b; --panel2:#253420;
+          --ink:#e6efdb; --ink-soft:#a9bc9c; --line:#3d5231;
+          --accent:#6fa04e; --accent2:#8fbc6d; --accent-ink:#10160d;
+          --water:#5b9ec4; --drop:#6fc3e5; --warn:#d8ab54;
+          --shadow:0 2px 0 rgba(0,0,0,.35), 0 10px 24px rgba(0,0,0,.35);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html{ -webkit-text-size-adjust:100%; }
+      body{
+        margin:0; color:var(--ink);
+        font-family:"Noto Sans JP", "Hiragino Sans", sans-serif;
+        background:
+          radial-gradient(1200px 500px at 85% -10%, var(--bg2), transparent 60%),
+          var(--bg);
+        min-height:100vh;
+      }
+      .px{ font-family:"DotGothic16","Noto Sans JP",sans-serif; letter-spacing:.04em; }
+      .wrap{ max-width:880px; margin:0 auto; padding:14px 14px 40px; }
+
+      /* ---------- status bar ---------- */
+      .statusbar{
+        display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; margin-bottom:10px;
+      }
+      .stat{
+        background:var(--panel); border:2px solid var(--line); border-radius:var(--radius);
+        padding:6px 12px; display:flex; align-items:center; gap:8px; box-shadow:var(--shadow);
+        font-size:14px;
+      }
+      .stat b{ font-size:17px; }
+      .stat .lbl{ color:var(--ink-soft); font-size:12px; }
+      .stat.grow{ flex:1 1 170px; }
+      .meter{ flex:1; height:10px; background:var(--panel2); border:2px solid var(--line); border-radius:99px; overflow:hidden; min-width:70px; }
+      .meter > i{ display:block; height:100%; background:linear-gradient(90deg, var(--water), var(--drop)); width:50%; transition:width .6s ease; }
+      .iconbtn{
+        background:var(--panel); border:2px solid var(--line); color:var(--ink);
+        border-radius:var(--radius); padding:6px 12px; font-size:13px; font-weight:700;
+        cursor:pointer; box-shadow:var(--shadow); font-family:inherit;
+      }
+      .iconbtn[aria-pressed="true"]{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+      .iconbtn:active{ transform:translateY(1px); }
+
+      /* ---------- terrarium ---------- */
+      .terrarium{
+        background:linear-gradient(180deg, #7c5c38, #5d4225);
+        border-radius:14px; padding:10px; box-shadow:var(--shadow);
+        border:2px solid rgba(0,0,0,.25);
+      }
+      .glass{
+        border-radius:8px; overflow:hidden; position:relative;
+        box-shadow:inset 0 0 0 3px rgba(255,255,255,.14), inset 0 0 42px rgba(20,40,16,.35);
+        background:#3c5a2e;
+      }
+      canvas#garden{ display:block; width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; cursor:pointer; touch-action:manipulation; }
+      .toast{
+        min-height:26px; margin-top:8px; color:#fdf6d8; font-size:13.5px; line-height:1.5;
+        text-shadow:0 1px 2px rgba(0,0,0,.45); padding:0 2px;
+      }
+      .toast:empty::before{ content:"庭は静かです。苔たちがゆっくり育っています。"; opacity:.75; }
+
+      /* ---------- panels ---------- */
+      .panel{
+        background:var(--panel); border:2px solid var(--line); border-radius:var(--radius);
+        box-shadow:var(--shadow); padding:12px; margin-top:12px;
+      }
+      .panel h2{ margin:0 0 4px; font-size:16px; }
+      .panel .sub{ color:var(--ink-soft); font-size:12.5px; margin:0 0 10px; line-height:1.6; }
+      .row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+      .row + .row{ margin-top:10px; }
+      .grouplabel{ font-size:12px; font-weight:700; color:var(--ink-soft); width:100%; }
+
+      .seg{ display:inline-flex; border:2px solid var(--line); border-radius:99px; overflow:hidden; background:var(--panel2); }
+      .seg button{
+        border:0; background:transparent; color:var(--ink); padding:7px 14px; font-size:13.5px;
+        font-weight:700; cursor:pointer; font-family:inherit; min-height:2.25rem;
+      }
+      .seg button + button{ border-left:2px solid var(--line); }
+      .seg button[aria-pressed="true"]{ background:var(--accent); color:var(--accent-ink); }
+
+      .toolbtn{
+        border:2px solid var(--line); background:var(--panel2); color:var(--ink);
+        border-radius:var(--radius); padding:8px 14px; font-size:14px; font-weight:700;
+        cursor:pointer; font-family:inherit;
+      }
+      .toolbtn[aria-pressed="true"]{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+      .toolbtn:active{ transform:translateY(1px); }
+      .toolbtn.rain{ background:var(--water); border-color:var(--water); color:#fff; }
+      @media (prefers-color-scheme: dark){ .toolbtn.rain{ color:#0d1418; } }
+
+      /* ---------- cards (moss / deco) ---------- */
+      .cards{ display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:8px; }
+      .card{
+        border:2px solid var(--line); border-radius:var(--radius); background:var(--panel2);
+        padding:8px; text-align:left; cursor:pointer; font-family:inherit; color:var(--ink);
+        display:flex; flex-direction:column; gap:4px; width:100%;
+      }
+      .card canvas{ width:100%; height:auto; image-rendering:pixelated; border-radius:6px; background:#42563a; }
+      .card .nm{ font-weight:700; font-size:14px; }
+      .card .ds{ font-size:11.5px; color:var(--ink-soft); line-height:1.45; }
+      .card .cost{ font-size:12px; font-weight:700; color:var(--water); }
+      .card[aria-pressed="true"]{ border-color:var(--accent); background:var(--panel); box-shadow:0 0 0 2px var(--accent2) inset; }
+      .card.locked{ cursor:default; opacity:.92; }
+      .card .unlock{
+        margin-top:auto; border:2px solid var(--water); color:var(--water); background:transparent;
+        border-radius:8px; font-weight:700; font-size:12.5px; padding:6px 8px; cursor:pointer; font-family:inherit;
+      }
+      .card .unlock:disabled{ opacity:.45; cursor:not-allowed; }
+      .card .stock{ font-size:11.5px; color:var(--ink-soft); }
+
+      /* ---------- zukan ---------- */
+      .zukan-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:8px; }
+      .zentry{ display:flex; gap:10px; border:2px solid var(--line); border-radius:var(--radius); background:var(--panel2); padding:10px; }
+      .zentry canvas{ width:64px; height:64px; flex:none; image-rendering:pixelated; border-radius:6px; background:#42563a; }
+      .zentry h3{ margin:0 0 2px; font-size:14.5px; }
+      .zentry p{ margin:0; font-size:12px; color:var(--ink-soft); line-height:1.55; }
+      .zentry .badge{ display:inline-block; margin-top:4px; font-size:11px; font-weight:700; color:var(--accent); border:1.5px solid var(--accent2); border-radius:99px; padding:1px 8px; }
+      .zentry.unknown{ opacity:.75; }
+      [hidden]{ display:none !important; }
+
+      /* ---------- modal ---------- */
+      .overlay{
+        position:fixed; inset:0; background:rgba(16,26,12,.55); display:flex;
+        align-items:center; justify-content:center; padding:16px; z-index:50;
+      }
+      .sheet{
+        background:var(--panel); color:var(--ink); border:2px solid var(--line); border-radius:14px;
+        max-width:520px; width:100%; max-height:86vh; overflow:auto; padding:20px; box-shadow:var(--shadow);
+      }
+      .sheet h2{ margin:0 0 8px; font-size:20px; }
+      .sheet p, .sheet li{ font-size:14px; line-height:1.75; }
+      .sheet ul{ padding-left:1.2em; margin:6px 0; }
+      .sheet .bigbtn{
+        display:block; width:100%; margin-top:14px; background:var(--accent); color:var(--accent-ink);
+        border:0; border-radius:var(--radius); padding:12px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit;
+      }
+      .sheet .danger{
+        display:block; width:100%; margin-top:8px; background:transparent; color:var(--warn);
+        border:2px solid var(--warn); border-radius:var(--radius); padding:9px; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit;
+      }
+      footer{ margin-top:18px; color:var(--ink-soft); font-size:12px; text-align:center; line-height:1.7; }
+
+      /* ---------- story ---------- */
+      .story-panel{ border-color:var(--accent2); }
+      .story-head{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+      .story-head h2{ margin:0; font-size:16px; }
+      .story-badge{ font-size:11.5px; font-weight:700; color:var(--accent); border:1.5px solid var(--accent2); border-radius:99px; padding:2px 10px; }
+      .story-title{ font-weight:700; font-size:15px; margin:8px 0 2px; }
+      .story-hint{ color:var(--ink-soft); font-size:13px; line-height:1.65; margin:0; }
+      .story-dots{ display:flex; gap:6px; margin:10px 0 2px; flex-wrap:wrap; }
+      .story-dots span{ width:26px; height:8px; border-radius:99px; background:var(--panel2); border:1.5px solid var(--line); }
+      .story-dots span.done{ background:var(--accent2); border-color:var(--accent2); }
+      .story-dots span.now{ background:var(--panel); border-color:var(--accent); box-shadow:0 0 0 2px var(--accent2) inset; }
+      .story-lines p{ margin:0 0 10px; font-size:14.5px; line-height:1.85; }
+      .story-lines .who{ font-weight:700; color:var(--accent); font-size:12.5px; display:block; margin-bottom:1px; }
+      .story-lines .note-line{ background:var(--panel2); border-radius:8px; padding:10px 12px; }
+      .memory-list{ display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+      .memory-item{ text-align:left; border:2px solid var(--line); background:var(--panel2); color:var(--ink); border-radius:var(--radius); padding:10px 12px; cursor:pointer; font-family:inherit; width:100%; }
+      .memory-item b{ display:block; font-size:14px; }
+      .memory-item span{ font-size:12px; color:var(--ink-soft); }
+      .memory-item.locked{ cursor:default; opacity:.65; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- status -->
+      <div class="statusbar">
+        <div class="stat"><span class="lbl">日数</span><b class="px" id="dayLabel">1日目</b></div>
+        <div class="stat"><span class="lbl">しずく</span><b class="px" id="dropLabel" style="color:var(--water)">0</b></div>
+        <div class="stat grow"><span class="lbl">庭の湿度</span><div class="meter"><i id="humMeter"></i></div><b class="px" id="humLabel" style="font-size:14px">50%</b></div>
+        <button class="iconbtn" id="soundBtn" aria-pressed="false">サウンド OFF</button>
+        <button class="iconbtn" id="zukanBtn" aria-pressed="false">図鑑</button>
+        <button class="iconbtn" id="helpBtn">遊び方</button>
+      </div>
+
+      <!-- terrarium -->
+      <div class="terrarium">
+        <div class="glass">
+          <canvas id="garden" width="448" height="280" aria-label="苔のテラリウム。マスをタップして苔を植えたり水をやったりできます"></canvas>
+        </div>
+        <div class="toast" id="toast" role="status"></div>
+      </div>
+
+      <!-- story -->
+      <section class="panel story-panel" aria-label="ものがたり">
+        <div class="story-head">
+          <h2 class="px">ものがたり</h2>
+          <span class="story-badge" id="storyBadge">プロローグ</span>
+        </div>
+        <p class="story-title" id="storyTitle">祖母の庭とノート</p>
+        <p class="story-hint" id="storyHint">庭とノートのお話です。まずは庭を眺めてみてください。</p>
+        <div class="story-dots" id="storyDots" aria-hidden="true"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="toolbtn" id="memoryBtn">思い出を読む</button>
+          <button class="toolbtn" id="storyNowBtn">今のお話を読む</button>
+        </div>
+      </section>
+
+      <!-- environment -->
+      <section class="panel" aria-label="環境と道具">
+        <h2 class="px">環境と道具</h2>
+        <div class="row">
+          <span class="grouplabel">日光（庭全体）</span>
+          <div class="seg" role="group" aria-label="日光の切り替え" id="lightSeg">
+            <button data-light="0" aria-pressed="false">日陰</button>
+            <button data-light="1" aria-pressed="true">木漏れ日</button>
+            <button data-light="2" aria-pressed="false">日なた</button>
+          </div>
+        </div>
+        <div class="row">
+          <span class="grouplabel">道具（選んでから庭をタップ）</span>
+          <button class="toolbtn" id="mistBtn" aria-pressed="false">霧吹きで水やり</button>
+          <button class="toolbtn rain" id="rainBtn">雨を降らせる</button>
+          <button class="toolbtn" id="removeBtn" aria-pressed="false">抜く・片付ける</button>
+        </div>
+      </section>
+
+      <!-- moss palette -->
+      <section class="panel" aria-label="苔を選ぶ">
+        <h2 class="px">苔を植える</h2>
+        <p class="sub">苔を選んで、庭の空いている土のマスをタップすると植えられます。元気に育った苔には「しずく」がたまります。タップで集めましょう。</p>
+        <div class="cards" id="mossCards"></div>
+      </section>
+
+      <!-- decorations -->
+      <section class="panel" aria-label="飾り">
+        <h2 class="px">飾りを置く</h2>
+        <p class="sub">しずくで飾りを手に入れて、庭の空きマスに置けます。苔のじゃまにならない場所にどうぞ。</p>
+        <div class="cards" id="decoCards"></div>
+      </section>
+
+      <!-- zukan -->
+      <section class="panel" id="zukanPanel" hidden aria-label="苔図鑑">
+        <h2 class="px">苔図鑑</h2>
+        <p class="sub">苔ごとに好きな日光と湿り気が違います。好みに合うと速く育ち、色も鮮やかになります。合わないとゆっくり・少しくすみますが、枯れることはありません。</p>
+        <div class="zukan-grid" id="zukanGrid"></div>
+      </section>
+
+      <footer>失敗やゲームオーバーはありません。のんびり眺めるだけでも、苔は少しずつ育ちます。<br />進行はこのブラウザに自動で保存されます。</footer>
+    </div>
+
+    <!-- story event modal -->
+    <div class="overlay" id="storyOverlay" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="storyEventTitle">
+        <p class="sub" id="storyEventLabel" style="margin:0 0 2px;color:var(--accent);font-weight:700"></p>
+        <h2 class="px" id="storyEventTitle"></h2>
+        <div class="story-lines" id="storyEventBody"></div>
+        <button class="bigbtn" id="storyClose">庭に戻る</button>
+      </div>
+    </div>
+
+    <!-- memories modal -->
+    <div class="overlay" id="memoryOverlay" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="memoryTitle">
+        <h2 class="px" id="memoryTitle">思い出</h2>
+        <p style="margin:0">これまでに出会ったお話は、いつでも読み返せます。</p>
+        <div class="memory-list" id="memoryList"></div>
+        <button class="bigbtn" id="memoryClose">閉じる</button>
+      </div>
+    </div>
+
+    <!-- help modal -->
+    <div class="overlay" id="helpOverlay" hidden>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <h2 class="px" id="helpTitle">こけの庭の遊び方</h2>
+        <p>小さなテラリウムで、いろんな苔をのんびり育てるゲームです。</p>
+        <ul>
+          <li><b>植える：</b>下の「苔を植える」から苔を選んで、庭の土のマスをタップ。</li>
+          <li><b>育てる：</b>苔は時間で「胞子→芽→ふさふさ→胞子体」と育ちます。好きな日光・湿り気に合わせると速く育ちます。</li>
+          <li><b>水やり：</b>「霧吹き」はタップした場所を湿らせ、「雨」は庭全体を湿らせます。湿り気は時間で少しずつ乾きます。</li>
+          <li><b>日光：</b>「日なた／木漏れ日／日陰」を切り替えられます。苔ごとの好みは図鑑で確認できます。</li>
+          <li><b>しずく：</b>元気に育った苔にたまる水色のしずくをタップで集めると、新しい苔や飾りと交換できます。</li>
+          <li><b>ものがたり：</b>祖母のノートと、庭に住むカエル「うるおい」のお話です。苔を育てていくと、少しずつ新しい章が開きます。読んだお話は「思い出」からいつでも読み返せます。急ぐ必要はありません。</li>
+        </ul>
+        <p>枯れたり失敗したりはしません。眺めているだけでも大丈夫です。</p>
+        <button class="bigbtn" id="helpClose">庭へ行く</button>
+        <button class="danger" id="resetBtn">はじめからやり直す（保存を消す）</button>
+      </div>
+    </div>
+
+    <script>
+    'use strict';
+    /* ================= data ================= */
+    var COLS = 8, ROWS = 5, CELL = 56;
+    var LIGHT_NAMES = ['日陰', '木漏れ日', '日なた'];
+    var STAGE_NAMES = ['胞子', '芽', 'ふさふさ', '胞子体'];
+
+    var MOSSES = [
+      { id:'hai',   name:'ハイゴケ',   cost:0,  light:[0,1,2], lightTxt:'どれでもOK', moist:[30,85], moistTxt:'ふつう〜湿り気',
+        vivid:['#5da24a','#86c95f','#3a7a2e','#b5e39a','#24521d'], dull:['#7d8f6a','#93a37e','#66785a','#b0bda0','#4e5e46'],
+        desc:'万能で育てやすい、這うように広がる苔。', zukan:'どんな環境でも元気な入門の苔。羽のように細かく枝分かれして地面を覆います。' },
+      { id:'suna',  name:'スナゴケ',   cost:0,  light:[2], lightTxt:'日なた', moist:[8,45], moistTxt:'乾燥気味',
+        vivid:['#a9bd4e','#d0dd72','#7f9a38','#eef2a8','#5f7a26'], dull:['#a3a06e','#b5b184','#8a875c','#c8c4a0','#6f6c4a'],
+        desc:'日なたと乾いた土が好き。星形の葉。', zukan:'乾いた場所で葉をくるっと丸め、水を吸うと星形に開きます。日なたが大好き。' },
+      { id:'shippo',name:'シッポゴケ', cost:15, light:[0,1], lightTxt:'日陰〜木漏れ日', moist:[55,95], moistTxt:'湿り気たっぷり',
+        vivid:['#3e8f4f','#62b874','#2c6e3c','#d6ecc4','#1f522b'], dull:['#6d8468','#81957c','#5b7057','#a8b8a0','#475a42'],
+        desc:'日陰でふわふわのクッションになる。', zukan:'動物のしっぽみたいにふわふわ。日陰で湿った場所に丸いクッションを作り、葉の先は白っぽく曲がります。' },
+      { id:'sugi',  name:'スギゴケ',   cost:25, light:[1,2], lightTxt:'木漏れ日〜日なた', moist:[40,78], moistTxt:'ふつう〜やや湿り気',
+        vivid:['#4c9a44','#6fbf5a','#2f6b28','#a8dd8e','#1e4d1a'], dull:['#75855f','#8b9a72','#61714f','#a9b98f','#4a5a3c'],
+        desc:'まっすぐ伸びて、赤い胞子体が立つ。', zukan:'小さな杉のようにまっすぐ立ち上がります。育つと赤茶色の胞子体がすっと伸びて目立ちます。' },
+      { id:'zeni',  name:'ゼニゴケ',   cost:20, light:[0,1], lightTxt:'日陰〜木漏れ日', moist:[60,100], moistTxt:'水辺・湿り気',
+        vivid:['#4da364','#74c98a','#2f6b44','#a8e0b5','#1f4d2e'], dull:['#748a6d','#8aa07e','#5f7357','#a3b89a','#4c6046'],
+        desc:'水辺に平たく広がる。お金みたいな形。', zukan:'地面に平たく張り付く葉状の苔。水辺が大好きで、二又に分かれる帯状の葉と小さな杯状体が特徴です。' },
+      { id:'mizu',  name:'ミズゴケ',   cost:35, light:[0,1,2], lightTxt:'どれでもOK', moist:[78,100], moistTxt:'びしょびしょ',
+        vivid:['#b9d98a','#ddebb5','#8ab45e','#f2f7d8','#6f9a48'], dull:['#a8ad84','#bcbf9a','#8f9270','#d3d4b5','#747552'],
+        desc:'水をたっぷり含む、淡い緑のスポンジ。', zukan:'自分の重さの何倍もの水を抱え込むスポンジ状の苔。びしょびしょの場所で淡くふくらみ、丸い頭が集まります。' }
+    ];
+    var MOSS = {}; MOSSES.forEach(function(m){ MOSS[m.id]=m; });
+
+    var DECOS = [
+      { id:'pebble', name:'小石',     cost:5,  desc:'ころんと丸い石。' },
+      { id:'mush',   name:'きのこ',   cost:18, desc:'赤い傘の小さなきのこ。' },
+      { id:'log',    name:'流木',     cost:24, desc:'水辺から流れ着いた木。' },
+      { id:'frog',   name:'かえる',   cost:30, desc:'苔の上で休む小さなかえる。' },
+      { id:'lantern',name:'石灯籠',  cost:45, desc:'庭の主役になる灯籠。' }
+    ];
+    var DECO = {}; DECOS.forEach(function(d){ DECO[d.id]=d; });
+
+    /* ================= story data ================= */
+    /* Lines: {who, text, note} — note lines render as grandma's notebook / letter. */
+    var STORY = [
+      { id:'prologue', label:'プロローグ', title:'祖母の庭とノート', hint:'まずは庭を眺めて、好きな苔を植えてみよう。急がなくて大丈夫。',
+        lines:[
+          { text:'久しぶりに訪れた祖母の家。玄関脇の小さな苔庭は、少し枯れて、静かに眠っているみたいだった。' },
+          { text:'庭のそばの棚に、油紙に包まれたノートがあった。表紙には、祖母の字で「こけの庭」と書いてある。' },
+          { who:'祖母のノート', note:true, text:'「苔は急がない。あんたも急がなくていい」' },
+          { text:'ページの端には、水やりの日や苔の様子が小さくメモしてあった。最後のページだけ、白いままだった。' },
+          { who:'カエル うるおい', text:'「待ってたよ。ぼくは うるおい。この庭にずっと住んでるんだ。よろしくね」' }
+        ]},
+      { id:'ch1', label:'第1章', title:'はじまりの緑', hint:'どれかの苔を「ふさふさ」まで育ててみよう。',
+        lines:[
+          { text:'ふさふさに育った苔の上に、小さなカタツムリがいた。急ぐ様子もなく、緑の上をゆっくり進んでいる。' },
+          { who:'カエル うるおい', text:'「来たね。庭が潤うと、みんな寄ってくるんだ」' },
+          { who:'祖母のノート', note:true, text:'「苔が広がると、庭は誰かの通り道になる」 祖母はカタツムリを追い払わず、葉っぱを一枚置いていたらしい。' },
+          { text:'カタツムリはしばらく休むと、また静かに去っていった。庭が少しだけ、生き返った気がした。' }
+        ]},
+      { id:'ch2', label:'第2章', title:'雨の日の客', hint:'水辺の苔、ゼニゴケかミズゴケを「ふさふさ」まで育ててみよう。池の近くが好きみたい。',
+        lines:[
+          { text:'雨上がり、水辺の苔がつやつやと光っていた。うるおいが池のほとりで、気持ちよさそうにしている。' },
+          { who:'カエル うるおい', text:'「雨の日はね、庭がいちばん正直なんだ。隠れてた色が、全部出てくるんだよ」' },
+          { who:'祖母のノート', note:true, text:'雨の日、祖母は傘もささず庭を眺めていたそうだ。「濡れるのも、悪くないでしょう」' },
+          { text:'水辺の緑を見ていると、忙しい日々に乾いていた気持ちまで、少し潤うようだった。' }
+        ]},
+      { id:'ch3', label:'第3章', title:'木漏れ日の秘密', hint:'3種類以上の苔を「ふさふさ」まで育てるか、胞子体を見てみよう。',
+        lines:[
+          { text:'木漏れ日の中で、種類の違う苔たちが並んで揺れていた。そのとき、ノートの間に挟まった手紙の切れ端を見つけた。' },
+          { who:'祖母の手紙', note:true, text:'「庭はね、違いがあるから面白いの。同じ緑ばかりじゃ、つまらないでしょう」' },
+          { who:'カエル うるおい', text:'「おばあちゃんは、どの苔にも名前で話しかけてたよ。あんたも、もうしてるんじゃない？」' },
+          { text:'祖母にとって庭は、育てる場所というより、誰かと過ごす場所だったのかもしれない。' }
+        ]},
+      { id:'ch4', label:'第4章', title:'庭が満ちる', hint:'庭の半分くらいが苔で覆われるまで、ゆっくり広げてみよう。',
+        lines:[
+          { text:'庭の半分以上が緑に覆われた夕方、石灯籠のまわりがひときわ穏やかに見えた。空はゆっくり橙色に染まっていく。' },
+          { who:'祖母のノート', note:true, text:'「灯籠は、夜に道を迷わないためじゃないよ。夕方、庭がきれいだなって立ち止まるためだよ」' },
+          { who:'カエル うるおい', text:'「ここまで満ちると、庭が深呼吸してるみたいだね」' },
+          { text:'しばらく何もせず、夕方の庭を眺めた。それだけで十分な時間だった。' }
+        ]},
+      { id:'ending', label:'終章', title:'苔は急がない', hint:'6種類すべての苔を「ふさふさ」まで育ててみよう。庭は急がないから、あんたも自分のペースで。',
+        lines:[
+          { text:'六種類の苔が、それぞれの場所で根を張った。ノートの白かった最後のページに、祖母の薄い字がもう一行あった。' },
+          { who:'祖母のノート', note:true, text:'「庭をありがとう。あとは、あんたの庭だよ」' },
+          { text:'祖母の庭を受け取ったのではなく、一緒に過ごす時間が、自分の庭になっていったのだと思う。' },
+          { who:'カエル うるおい', text:'「これからも、急がなくていいよ。ぼくはずっとここにいるから」' },
+          { text:'苔は今日も急がない。だから、この庭はこれからも続いていく。' }
+        ]}
+    ];
+    var STORY_BY_ID = {}; STORY.forEach(function(s){ STORY_BY_ID[s.id]=s; });
+    var STORY_ORDER = ['prologue','ch1','ch2','ch3','ch4','ending'];
+
+    /* terrain layout: 0=soil 1=water 2=stone */
+    var TERRAIN = [
+      0,0,0,0,0,2,0,0,
+      0,0,0,0,0,0,0,0,
+      2,0,0,0,0,0,0,1,
+      0,0,0,0,0,0,1,1,
+      0,0,2,0,0,0,1,0
+    ];
+
+    /* ================= state ================= */
+    var SAVE_KEY = 'kokenoniwa-save-v1';
+    var state = null;
+
+    function freshState(){
+      var cells = [];
+      for (var i=0;i<COLS*ROWS;i++){
+        cells.push({ terrain: TERRAIN[i], moist: TERRAIN[i]===1 ? 100 : 50, moss:null, deco:null });
+      }
+      return {
+        v:1, day:1, tickInDay:0, drops:0,
+        light:1, sound:false, seenHelp:false,
+        unlocked:{ hai:true, suna:true },
+        stock:{}, matured:{},
+        storySeen:{}, fusa:{},
+        selected:{ kind:'moss', id:'hai' },
+        cells:cells
+      };
+    }
+    function save(){
+      try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){}
+    }
+    function load(){
+      try{
+        var raw = localStorage.getItem(SAVE_KEY);
+        if(!raw) return null;
+        var s = JSON.parse(raw);
+        if(!s || s.v!==1 || !s.cells || s.cells.length!==COLS*ROWS) return null;
+        return s;
+      }catch(e){ return null; }
+    }
+    state = load() || freshState();
+    /* migrate older saves: keep garden/unlocks, add story fields, derive progress from the existing garden */
+    (function migrateStory(){
+      if(!state.storySeen) state.storySeen = {};
+      if(!state.fusa) state.fusa = {};
+      state.cells.forEach(function(c){
+        if(c.moss && c.moss.stage>=2) state.fusa[c.moss.id]=true;
+        if(c.moss && c.moss.stage>=3) state.matured[c.moss.id]=true;
+      });
+      Object.keys(state.matured||{}).forEach(function(id){ state.fusa[id]=true; });
+    })();
+
+    /* ================= helpers ================= */
+    function $(id){ return document.getElementById(id); }
+    function rng(seed){
+      var s = seed|0;
+      return function(){
+        s = s + 0x6D2B79F5 | 0;
+        var t = Math.imul(s ^ s>>>15, 1|s);
+        t = t + Math.imul(t ^ t>>>7, 61|t) ^ t;
+        return ((t ^ t>>>14)>>>0)/4294967296;
+      };
+    }
+    function neighbors(idx){
+      var x = idx%COLS, y = (idx/COLS)|0, out=[];
+      for(var dy=-1;dy<=1;dy++) for(var dx=-1;dx<=1;dx++){
+        if(!dx&&!dy) continue;
+        var nx=x+dx, ny=y+dy;
+        if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS) out.push(ny*COLS+nx);
+      }
+      return out;
+    }
+    function nearWater(idx){
+      if(state.cells[idx].terrain===1) return true;
+      return neighbors(idx).some(function(n){ return state.cells[n].terrain===1; });
+    }
+    var toastTimer = null;
+    function toast(msg){
+      $('toast').textContent = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function(){ $('toast').textContent=''; }, 5200);
+    }
+
+    /* ================= story logic ================= */
+    var eveningFrames = 0;
+    var storyOpen = false;
+    function fusaSet(){
+      var set = {};
+      Object.keys(state.fusa||{}).forEach(function(id){ if(state.fusa[id]) set[id]=true; });
+      Object.keys(state.matured||{}).forEach(function(id){ set[id]=true; });
+      state.cells.forEach(function(c){ if(c.moss && c.moss.stage>=2) set[c.moss.id]=true; });
+      return set;
+    }
+    function mossCellCount(){
+      return state.cells.filter(function(c){ return !!c.moss; }).length;
+    }
+    function storyConditionMet(id){
+      var f = fusaSet();
+      var count = Object.keys(f).length;
+      if(id==='prologue') return true;
+      if(id==='ch1') return count>=1;
+      if(id==='ch2') return !!(f['zeni'] || f['mizu']);
+      if(id==='ch3') return count>=3 || Object.keys(state.matured||{}).length>=1;
+      if(id==='ch4') return mossCellCount() >= Math.ceil(COLS*ROWS/2);
+      if(id==='ending') return count>=MOSSES.length;
+      return false;
+    }
+    function nextStoryEvent(){
+      for(var i=0;i<STORY_ORDER.length;i++){
+        var id = STORY_ORDER[i];
+        if(!state.storySeen[id]) return STORY_BY_ID[id];
+      }
+      return null;
+    }
+    function updateStoryPanel(){
+      var badge = $('storyBadge'), title = $('storyTitle'), hint = $('storyHint'), dots = $('storyDots');
+      if(!badge) return;
+      var next = nextStoryEvent();
+      var seenCount = STORY_ORDER.filter(function(id){ return state.storySeen[id]; }).length;
+      if(!next){
+        badge.textContent = 'フリーモード';
+        title.textContent = '庭はこれからも続いていく';
+        hint.textContent = '物語はひと区切り。あとは自由に、急がず育ててください。うるおいもずっと庭にいます。思い出はいつでも読み返せます。';
+        $('storyNowBtn').textContent = 'エンディングを読み返す';
+      } else if(next.id==='prologue' && seenCount===0){
+        badge.textContent = next.label;
+        title.textContent = next.title;
+        hint.textContent = next.hint;
+        $('storyNowBtn').textContent = '今のお話を読む';
+      } else {
+        badge.textContent = next.label + ' の途中';
+        title.textContent = next.title;
+        hint.textContent = next.hint + '（できたら、庭で小さな出来事が起きます）';
+        $('storyNowBtn').textContent = seenCount>0 ? '直前のお話を読み返す' : 'プロローグを読む';
+      }
+      dots.innerHTML = '';
+      STORY_ORDER.forEach(function(id){
+        var s = document.createElement('span');
+        if(state.storySeen[id]) s.className='done';
+        else if(next && next.id===id) s.className='now';
+        dots.appendChild(s);
+      });
+    }
+    function showStory(id){
+      var ev = STORY_BY_ID[id]; if(!ev) return;
+      state.storySeen[id] = true;
+      if(id!=='prologue'){
+        var f = fusaSet(); Object.keys(f).forEach(function(k){ state.fusa[k]=true; });
+      }
+      $('storyEventLabel').textContent = ev.label;
+      $('storyEventTitle').textContent = ev.title;
+      var body = $('storyEventBody'); body.innerHTML='';
+      ev.lines.forEach(function(line){
+        var p = document.createElement('p');
+        if(line.note) p.className='note-line';
+        if(line.who){
+          var w = document.createElement('span'); w.className='who'; w.textContent = line.who;
+          p.appendChild(w);
+        }
+        p.appendChild(document.createTextNode(line.text));
+        body.appendChild(p);
+      });
+      $('storyOverlay').hidden = false;
+      storyOpen = true;
+      if(id==='ch4'){ eveningFrames = 60*14; breeze = Math.max(breeze, 160); }
+      if(id==='ending'){ playChime(); }
+      updateStoryPanel(); buildMemoryList(); save();
+    }
+    function checkStory(){
+      if(storyOpen || !$('storyOverlay').hidden || !$('helpOverlay').hidden || !$('memoryOverlay').hidden) return;
+      var next = nextStoryEvent();
+      if(!next || next.id==='prologue') return;
+      if(storyConditionMet(next.id)){
+        showStory(next.id);
+        toast('ものがたりが進みました：'+next.label+'「'+next.title+'」');
+      }
+    }
+    function buildMemoryList(){
+      var list = $('memoryList'); if(!list) return;
+      list.innerHTML='';
+      STORY.forEach(function(ev){
+        var seen = !!state.storySeen[ev.id];
+        var b = document.createElement('button');
+        b.className = 'memory-item' + (seen?'':' locked');
+        var t = document.createElement('b'); t.className='px';
+        t.textContent = ev.label+' ― '+ev.title;
+        var s = document.createElement('span');
+        s.textContent = seen ? 'タップで読み返せます' : 'まだ出会っていないお話です';
+        b.appendChild(t); b.appendChild(s);
+        if(seen) b.addEventListener('click', function(){ $('memoryOverlay').hidden=true; showStory(ev.id); });
+        list.appendChild(b);
+      });
+    }
+
+    /* ================= growth logic ================= */
+    function conditionScore(cell, def){
+      var ls = def.light.indexOf(state.light)>=0 ? 1 : (def.light.indexOf(state.light-1)>=0 || def.light.indexOf(state.light+1)>=0 ? 0.55 : 0.2);
+      if(def.id==='hai') ls = Math.max(ls, 0.75);
+      var lo=def.moist[0], hi=def.moist[1], m=cell.moist, ms;
+      if(m>=lo && m<=hi) ms = 1;
+      else if(m<lo) ms = Math.max(0.12, 1-(lo-m)/45);
+      else ms = Math.max(0.12, 1-(m-hi)/45);
+      var ts = 1;
+      if(def.id==='zeni' || def.id==='mizu'){ ts = nearWater(cellIndex(cell)) ? 1 : 0.35; }
+      return ls*0.4 + ms*0.45 + ts*0.15;
+    }
+    function cellIndex(cell){ return state.cells.indexOf(cell); }
+
+    var DAY_TICKS = 26;
+    function tick(){
+      state.tickInDay++;
+      if(state.tickInDay>=DAY_TICKS){
+        state.tickInDay=0; state.day++;
+        toast(state.day+'日目になりました。苔たちは今日も静かに育っています。');
+      }
+      state.cells.forEach(function(cell, idx){
+        /* moisture */
+        if(cell.terrain===1){ cell.moist=100; }
+        else{
+          cell.moist -= 1.1;
+          if(nearWater(idx)) cell.moist += 0.8;
+          if(raining>0) cell.moist += 9;
+          cell.moist = Math.max(0, Math.min(100, cell.moist));
+        }
+        /* growth */
+        if(cell.moss){
+          var def = MOSS[cell.moss.id];
+          var score = conditionScore(cell, def);
+          cell.moss.happy += (score - cell.moss.happy)*0.25;
+          if(cell.moss.stage<3){
+            cell.moss.growth += score*3.2;
+            if(cell.moss.growth>=100){
+              cell.moss.growth=0; cell.moss.stage++;
+              if(cell.moss.stage>=2) state.fusa[cell.moss.id]=true;
+              if(cell.moss.stage===3 && !state.matured[cell.moss.id]){
+                state.matured[cell.moss.id]=true;
+                state.drops += 2;
+                toast(def.name+'が胞子体まで育ちました！ ごほうびのしずく +2');
+                playChime();
+              } else {
+                toast(def.name+'が「'+STAGE_NAMES[cell.moss.stage]+'」に育ちました。');
+              }
+              buildZukan();
+            }
+          } else if(cell.moss.happy>0.55){
+            cell.moss.dropT += score;
+            if(cell.moss.dropT>26 && !cell.moss.drop){ cell.moss.drop=true; cell.moss.dropT=0; }
+          }
+        }
+      });
+      if(raining>0) raining--;
+      updateHUD();
+      updateStoryPanel();
+      checkStory();
+      save();
+    }
+
+    /* ================= audio ================= */
+    var AC=null, master=null, melodyTimer=null, rainGain=null, rainSrc=null;
+    var PENTA=[261.63,293.66,329.63,392.0,440.0,523.25,587.33,659.25];
+    var melStep=3;
+    function ensureAudio(){
+      if(AC) return;
+      try{
+        AC = new (window.AudioContext||window.webkitAudioContext)();
+        master = AC.createGain(); master.gain.value=0.5; master.connect(AC.destination);
+        var len = 2*AC.sampleRate, buf = AC.createBuffer(1,len,AC.sampleRate), d = buf.getChannelData(0);
+        for(var i=0;i<len;i++) d[i]=Math.random()*2-1;
+        rainSrc = AC.createBufferSource(); rainSrc.buffer=buf; rainSrc.loop=true;
+        var f = AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=900;
+        rainGain = AC.createGain(); rainGain.gain.value=0;
+        rainSrc.connect(f); f.connect(rainGain); rainGain.connect(master); rainSrc.start();
+      }catch(e){ AC=null; }
+    }
+    function note(freq, t, dur, vol, type){
+      var o=AC.createOscillator(), g=AC.createGain();
+      o.type=type||'triangle'; o.frequency.value=freq;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol, t+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+0.1);
+    }
+    function melodyTick(){
+      if(!AC || !state.sound) return;
+      var t = AC.currentTime+0.05;
+      melStep += Math.floor(Math.random()*5)-2;
+      melStep = Math.max(0, Math.min(PENTA.length-1, melStep));
+      note(PENTA[melStep], t, 1.6, 0.10);
+      if(Math.random()<0.4) note(PENTA[Math.max(0,melStep-2)]/2, t, 2.2, 0.05, 'sine');
+    }
+    function playChime(){
+      if(!AC || !state.sound) return;
+      var t=AC.currentTime;
+      note(659.25,t,0.7,0.12,'sine'); note(987.77,t+0.12,0.9,0.10,'sine');
+    }
+    function playBlip(f0,f1){
+      if(!AC || !state.sound) return;
+      var o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime;
+      o.type='sine'; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+0.18);
+      g.gain.setValueAtTime(0.12,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t+0.25);
+    }
+    function setSound(on){
+      state.sound = on;
+      $('soundBtn').textContent = on ? 'サウンド ON' : 'サウンド OFF';
+      $('soundBtn').setAttribute('aria-pressed', on?'true':'false');
+      if(on){
+        ensureAudio();
+        if(AC && AC.state==='suspended') AC.resume();
+        if(!melodyTimer) melodyTimer=setInterval(melodyTick, 950);
+        melodyTick();
+      }
+      save();
+    }
+
+    /* ================= drawing ================= */
+    var cv = $('garden'), ctx = cv.getContext('2d');
+    var raining = 0, breeze = 0, breezeTimer = 14, frame = 0;
+    var fx = []; /* {type:'spray'|'splash', idx, t} */
+
+    function pickPal(def, happy){ return happy>=0.45 ? def.vivid : def.dull; }
+
+    function drawSoil(x,y,idx,cell){
+      var r = rng(idx*131+7);
+      var isStone = cell.terrain===2;
+      ctx.fillStyle = isStone ? '#8d8d84' : '#6d5136';
+      ctx.fillRect(x,y,CELL,CELL);
+      /* large soft tonal patches so the ground is not flat */
+      for(var p=0;p<5;p++){
+        var pw = 12+((r()*18)|0), ph = 6+((r()*10)|0);
+        var px0 = x+((r()*(CELL-pw))|0), py0 = y+((r()*(CELL-ph))|0);
+        if(isStone) ctx.fillStyle = r()<0.5 ? 'rgba(60,60,54,.14)' : 'rgba(255,255,250,.10)';
+        else ctx.fillStyle = r()<0.5 ? 'rgba(30,18,8,.16)' : 'rgba(255,225,170,.08)';
+        ctx.fillRect(px0,py0,pw,ph); ctx.fillRect(px0+2,py0-2,pw-5,ph+3);
+      }
+      /* fine grains: varied 1-3px particles */
+      for(var i=0;i<80;i++){
+        var gx=x+((r()*CELL)|0), gy=y+((r()*CELL)|0), gs = r()<0.72?2:(r()<0.5?1:3);
+        if(isStone){ ctx.fillStyle = ['#7a7a70','#a3a398','#6b6b62','#b5b5aa','#5d5d55'][((r()*5)|0)]; }
+        else{ ctx.fillStyle = ['#5d422a','#7d5f3f','#4e3520','#8a6b48','#3e2a18','#96795a'][((r()*6)|0)]; }
+        ctx.fillRect(gx,gy,gs,gs>1?2:1);
+      }
+      if(!isStone){
+        /* tiny pebbles, sand specks and organic bits */
+        for(var j=0;j<7;j++){
+          var qx=x+3+((r()*48)|0), qy=y+3+((r()*48)|0);
+          ctx.fillStyle = r()<0.5 ? '#a89a82' : '#c9bb9e'; ctx.fillRect(qx,qy,3,2);
+          ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(qx,qy+2,3,1);
+          ctx.fillStyle = '#e8dcc0'; ctx.fillRect(qx,qy,2,1);
+        }
+        for(var k=0;k<5;k++){
+          ctx.fillStyle = 'rgba(46,74,32,.5)';
+          ctx.fillRect(x+4+((r()*46)|0), y+4+((r()*46)|0), 3, 1);
+        }
+        /* darker contact shading toward the bottom edge */
+        ctx.fillStyle='rgba(0,0,0,.12)'; ctx.fillRect(x,y+CELL-7,CELL,7);
+        ctx.fillStyle='rgba(0,0,0,.08)'; ctx.fillRect(x,y+CELL-12,CELL,5);
+      } else {
+        /* stone slabs: bevel light on top, shadow below, cracks */
+        ctx.fillStyle='rgba(255,255,255,.28)'; ctx.fillRect(x+4,y+7,22,2); ctx.fillRect(x+28,y+31,20,2);
+        ctx.fillStyle='rgba(0,0,0,.30)'; ctx.fillRect(x+6,y+17,20,2); ctx.fillRect(x+30,y+40,18,2); ctx.fillRect(x+12,y+45,16,2);
+        ctx.fillStyle='#9a9a90'; ctx.fillRect(x+6,y+10,20,7); ctx.fillRect(x+30,y+34,18,6);
+        ctx.fillStyle='#74746a'; ctx.fillRect(x+12,y+40,16,5);
+        ctx.fillStyle='rgba(0,0,0,.22)';
+        ctx.fillRect(x+14,y+11,1,5); ctx.fillRect(x+15,y+15,4,1); ctx.fillRect(x+38,y+35,1,4);
+        ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(x+7,y+10,8,1); ctx.fillRect(x+31,y+34,7,1);
+      }
+    }
+    function drawWater(x,y,idx,t){
+      ctx.fillStyle='#3d7ea6'; ctx.fillRect(x,y,CELL,CELL);
+      ctx.fillStyle='#35708f';
+      for(var i=0;i<4;i++) ctx.fillRect(x, y+8+i*13, CELL, 4);
+      ctx.fillStyle='rgba(20,50,80,.25)'; ctx.fillRect(x,y+CELL-9,CELL,9);
+      var r0 = rng(idx*57+11);
+      ctx.fillStyle='rgba(30,60,50,.35)';
+      for(var s=0;s<5;s++) ctx.fillRect(x+4+((r0()*46)|0), y+CELL-8+((r0()*5)|0), 4, 2);
+      var r = rng(idx*57+3);
+      ctx.fillStyle='rgba(255,255,255,.65)';
+      for(var i=0;i<5;i++){
+        var px = x + ((r()*44 + t*0.6 + i*9)%CELL), py = y + ((r()*CELL)|0);
+        ctx.fillRect(px, py, 6, 2);
+      }
+    }
+    function blob(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(x-w/2, y-h, w, h); ctx.fillRect(x-w/2-2, y-h+2, w+4, h-3); }
+    /* irregular filled mound: overlapping rects, never a neat square */
+    function mound(cx,by,w,h,c,r){
+      ctx.fillStyle=c;
+      var steps = Math.max(3, (w/5)|0);
+      for(var i=0;i<steps;i++){
+        var f = i/(steps-1||1);
+        var mx = cx - w/2 + f*w;
+        var mh = h*(0.45+0.55*Math.sin(Math.PI*Math.min(1,Math.max(0,f))))*(0.8+r()*0.4);
+        ctx.fillRect(Math.round(mx-3), Math.round(by-mh), 6, Math.round(mh));
+      }
+      ctx.fillRect(Math.round(cx-w/2), Math.round(by-2), Math.round(w), 2);
+    }
+    function pickC(pal, r){ return pal[Math.min(pal.length-1, (r()*pal.length)|0)]; }
+
+    function drawMoss(x,y,idx,cell,t,sway){
+      var m = cell.moss, def = MOSS[m.id], pal = pickPal(def, m.happy);
+      var moist = (typeof cell.moist==='number') ? cell.moist : 60;
+      var wet = moist/100;
+      var isWet = moist>=60, isDry = moist<=34;
+      var shrink = isDry ? 0.82 : (isWet ? 1.04 : 1);
+      var r = rng(idx*7919 + m.id.length*131 + 17);
+      var cover = [0.16,0.45,0.95,1][m.stage];
+      var cx = x+CELL/2, baseY = y+CELL-3;
+      var i, px, py;
+      /* cluster centres, scattered with an irregular (non-grid) spread */
+      var spreadX = (10+cover*17)*shrink, spreadY = (4+cover*11)*shrink;
+      function clusterPos(){
+        var a = r()*6.283, d = Math.sqrt(r());
+        return { px: cx + Math.cos(a)*d*spreadX + (r()*6-3), py: baseY - Math.abs(Math.sin(a))*d*spreadY - r()*4 };
+      }
+      ctx.save();
+      ctx.translate(sway,0);
+
+      /* ---- stage 0: spores — sparse living specks, not a solid patch ---- */
+      if(m.stage===0){
+        ctx.fillStyle='rgba(18,32,12,.30)';
+        for(i=0;i<7;i++){ var sp=clusterPos(); ctx.fillRect(Math.round(sp.px-3), Math.round(sp.py), 7, 2); }
+        for(i=0;i<16;i++){
+          var q=clusterPos();
+          ctx.fillStyle = i%4===0 ? pal[3] : pickC(pal,r);
+          ctx.fillRect(Math.round(q.px), Math.round(q.py-2-r()*3), r()<0.4?1:2, 2);
+          if(i%5===0){ ctx.fillStyle=pal[4]; ctx.fillRect(Math.round(q.px), Math.round(q.py), 2, 1); }
+        }
+        ctx.restore();
+        drawWetGlisten(x,y,idx,t,isWet,r);
+        drawDrop(x,y,idx,cell,t);
+        return;
+      }
+
+      if(def.id==='zeni'){
+        /* flat ribbon thalli branching in two (dichotomous), hugging the ground */
+        var ribbons = Math.round(3+cover*5);
+        /* contact shadow first so thalli sit on the soil */
+        for(i=0;i<ribbons;i++){
+          var s0=clusterPos();
+          ctx.fillStyle='rgba(16,30,10,.38)';
+          ctx.fillRect(Math.round(s0.px-11), Math.round(s0.py+1), 23, 3); ctx.fillRect(Math.round(s0.px-8), Math.round(s0.py-1), 17, 2);
+        }
+        var rr2 = rng(idx*7919 + m.id.length*131 + 17);
+        for(i=0;i<ribbons;i++){
+          var a2 = rr2()*6.283, d2 = Math.sqrt(rr2());
+          var bx = cx + Math.cos(a2)*d2*spreadX, by2 = baseY - Math.abs(Math.sin(a2))*d2*spreadY - rr2()*3;
+          var dir = rr2()<0.5?-1:1, len = (13+rr2()*9)*shrink*(0.6+cover*0.5), segW = 7;
+          var sx=bx, sy=by2;
+          /* two diverging arms */
+          for(var arm=0; arm<2; arm++){
+            var ang = (arm===0? -0.5: 0.45)*dir + (rr2()*0.3-0.15);
+            var steps2 = 4;
+            for(var st=0; st<steps2; st++){
+              var fx2 = sx + Math.sin(ang)*(st*(len/steps2)), fy2 = sy - Math.cos(ang)*(st*(len/steps2))*0.42 - st*1.2;
+              var wSeg = Math.round(segW - st*0.7 + rr2()*1.5);
+              ctx.fillStyle = pickC(pal, rr2);
+              ctx.fillRect(Math.round(fx2-wSeg/2), Math.round(fy2-2), wSeg, 4);
+              ctx.fillRect(Math.round(fx2-wSeg/2+1), Math.round(fy2-3), Math.max(2,wSeg-2), 1);
+              /* midrib + surface pores */
+              ctx.fillStyle = pal[4]; ctx.fillRect(Math.round(fx2), Math.round(fy2-1), 1, 2);
+              ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(Math.round(fx2-2+rr2()*3), Math.round(fy2-2), 1, 1);
+            }
+            /* rounded fork tip, slightly paler */
+            var tx2 = sx + Math.sin(ang)*len, ty2 = sy - Math.cos(ang)*len*0.42 - 5;
+            ctx.fillStyle = pal[3]; ctx.fillRect(Math.round(tx2-3), Math.round(ty2-2), 6, 3);
+            ctx.fillStyle = pal[1]; ctx.fillRect(Math.round(tx2-2), Math.round(ty2-1), 4, 1);
+          }
+          /* dark margin line under the ribbon edge */
+          ctx.fillStyle='rgba(20,45,22,.5)'; ctx.fillRect(Math.round(bx-6), Math.round(by2+2), 13, 1);
+        }
+        if(m.stage>=2){
+          /* gemma cups: tiny cups with a rim and dots inside */
+          for(i=0;i<4;i++){
+            var cp=clusterPos();
+            ctx.fillStyle=pal[4]; ctx.fillRect(Math.round(cp.px-3), Math.round(cp.py-4), 7, 4);
+            ctx.fillStyle=pal[1]; ctx.fillRect(Math.round(cp.px-3), Math.round(cp.py-4), 7, 1); ctx.fillRect(Math.round(cp.px-3), Math.round(cp.py-4), 1, 4); ctx.fillRect(Math.round(cp.px+3), Math.round(cp.py-4), 1, 4);
+            ctx.fillStyle=pal[3]; ctx.fillRect(Math.round(cp.px-1), Math.round(cp.py-3), 2, 1); ctx.fillRect(Math.round(cp.px+1), Math.round(cp.py-2), 1, 1);
+          }
+        }
+        if(m.stage>=3){
+          /* small umbrella-like stalks (archegoniophores) */
+          for(i=0;i<3;i++){
+            var up=clusterPos(); var uh=11+r()*5;
+            ctx.fillStyle='#cfe3b8'; ctx.fillRect(Math.round(up.px), Math.round(up.py-uh), 1, Math.round(uh));
+            ctx.fillStyle=pal[1]; ctx.fillRect(Math.round(up.px-4), Math.round(up.py-uh-2), 9, 2);
+            ctx.fillStyle=pal[4]; ctx.fillRect(Math.round(up.px-4), Math.round(up.py-uh), 9, 1);
+          }
+        }
+      } else if(def.id==='mizu'){
+        /* plump pale heads (capitula) clustered together */
+        var heads = Math.round(3+cover*6);
+        var headsPos=[];
+        for(i=0;i<heads;i++) headsPos.push(clusterPos());
+        /* shadow + lower shaggy branches */
+        headsPos.forEach(function(hp){
+          ctx.fillStyle='rgba(20,35,14,.32)'; ctx.fillRect(Math.round(hp.px-8), Math.round(hp.py+1), 17, 3);
+          ctx.fillStyle = pal[4];
+          ctx.fillRect(Math.round(hp.px-5), Math.round(hp.py-2), 2, 4); ctx.fillRect(Math.round(hp.px+3), Math.round(hp.py-2), 2, 4); ctx.fillRect(Math.round(hp.px-1), Math.round(hp.py-1), 2, 3);
+          ctx.fillStyle = pal[2];
+          ctx.fillRect(Math.round(hp.px-6), Math.round(hp.py-3), 2, 3); ctx.fillRect(Math.round(hp.px+5), Math.round(hp.py-3), 2, 3);
+        });
+        headsPos.forEach(function(hp){
+          var rad = (6+cover*4+r()*3)*shrink;
+          /* sphere built from many tiny branch tips: dark base, pale top */
+          for(var d=0; d<26; d++){
+            var aa=r()*6.283, dd=Math.sqrt(r())*rad;
+            var hx=hp.px+Math.cos(aa)*dd, hy=hp.py-3+Math.sin(aa)*dd*0.62 - rad*0.25;
+            var topness = (hp.py-3-hy)/Math.max(1,rad);
+            ctx.fillStyle = topness>0.25 ? (r()<0.4?pal[3]:pal[1]) : (topness<-0.3 ? pal[4] : pickC(pal,r));
+            if(isDry && r()<0.3) ctx.fillStyle = pal[1]==='#ddebb5' ? '#c9cba6' : ctx.fillStyle;
+            ctx.fillRect(Math.round(hx), Math.round(hy), 2, 2);
+          }
+          ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fillRect(Math.round(hp.px-2), Math.round(hp.py-3-rad*0.55), 3, 2);
+          ctx.fillStyle=pal[3]; ctx.fillRect(Math.round(hp.px), Math.round(hp.py-4-rad*0.3), 2, 2);
+        });
+        if(m.stage>=3){
+          for(i=0;i<3;i++){
+            var mp=clusterPos(); var mh2=13+r()*4;
+            ctx.fillStyle='#8a6a42'; ctx.fillRect(Math.round(mp.px), Math.round(mp.py-mh2), 1, Math.round(mh2));
+            ctx.fillStyle='#5d4225'; ctx.fillRect(Math.round(mp.px-2), Math.round(mp.py-mh2-3), 5, 4);
+            ctx.fillStyle='#8a6a42'; ctx.fillRect(Math.round(mp.px-2), Math.round(mp.py-mh2-3), 5, 1);
+          }
+        }
+      } else if(def.id==='shippo'){
+        /* soft cushions of whitish, curved, sickle-shaped leaves all leaning one way */
+        var cush = Math.round(2+cover*5);
+        var lean = (idx%2===0)?1:-1;
+        for(i=0;i<cush;i++){
+          var cp2=clusterPos(); var cw=(13+cover*9+r()*5)*shrink, ch=(7+cover*6+r()*3)*shrink;
+          ctx.fillStyle='rgba(16,30,10,.36)';
+          ctx.fillRect(Math.round(cp2.px-cw/2), Math.round(cp2.py), Math.round(cw), 3);
+          mound(cp2.px, cp2.py, cw, ch, pal[4], r);
+          mound(cp2.px, cp2.py, cw*0.82, ch*0.9, pal[2], r);
+          /* dense curved leaf hairs */
+          var hairs = 22+((cover*20)|0);
+          for(var hIdx=0; hIdx<hairs; hIdx++){
+            var hx2 = cp2.px - cw/2 + r()*cw;
+            var hTop = cp2.py - ch*(0.35+ r()*0.6);
+            var bend = lean*(1+((r()*3)|0));
+            var cHair = r();
+            ctx.fillStyle = cHair<0.34 ? '#e6f2d2' : (cHair<0.62 ? pal[3] : pickC(pal,r));
+            if(isDry && cHair<0.5) ctx.fillStyle='#d8dcc2';
+            ctx.fillRect(Math.round(hx2), Math.round(hTop+2), 1, 3);
+            ctx.fillRect(Math.round(hx2+bend*0.5), Math.round(hTop+1), 1, 2);
+            ctx.fillRect(Math.round(hx2+bend), Math.round(hTop), 2, 1);
+          }
+          ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(Math.round(cp2.px-cw*0.28), Math.round(cp2.py-ch-1), Math.round(cw*0.3), 1);
+        }
+        if(m.stage>=3){
+          for(i=0;i<3;i++){
+            var sp2=clusterPos(); var sh=15+r()*5;
+            ctx.fillStyle='#a5502e'; ctx.fillRect(Math.round(sp2.px), Math.round(sp2.py-sh), 1, Math.round(sh));
+            ctx.fillStyle='#7a3a1e'; ctx.fillRect(Math.round(sp2.px-1), Math.round(sp2.py-sh-4), 4, 5);
+            ctx.fillStyle='#c96f3f'; ctx.fillRect(Math.round(sp2.px-1), Math.round(sp2.py-sh-4), 4, 1);
+          }
+        }
+      } else if(def.id==='sugi'){
+        /* upright little-cedar shoots: stem with whorled needle leaves */
+        var shoots = Math.round(4+cover*12);
+        var shootPos=[];
+        for(i=0;i<shoots;i++){ var sPos=clusterPos(); sPos.h=(7+cover*13+r()*6)*shrink; sPos.ph=r(); shootPos.push(sPos); }
+        shootPos.sort(function(a,b){ return a.py-b.py; });
+        /* ground shadow clumps */
+        ctx.fillStyle='rgba(16,30,10,.34)';
+        shootPos.forEach(function(s3){ ctx.fillRect(Math.round(s3.px-4), Math.round(s3.py), 9, 2); });
+        /* low creeping base leaves */
+        for(i=0;i<10*cover;i++){ var bp=clusterPos(); ctx.fillStyle=pickC(pal,r); ctx.fillRect(Math.round(bp.px-3), Math.round(bp.py-1), 6, 2); }
+        shootPos.forEach(function(s3){
+          var topY = s3.py - s3.h;
+          ctx.fillStyle = pal[4]; ctx.fillRect(Math.round(s3.px), Math.round(topY), 1, Math.round(s3.h));
+          var tiers = Math.max(2, (s3.h/3.2)|0);
+          for(var tr=0; tr<tiers; tr++){
+            var ty = s3.py - 2 - tr*3.2;
+            var tw = Math.max(2, 7 - tr*1.1 + s3.ph*1.5);
+            ctx.fillStyle = tr%2 ? pal[0] : pal[1];
+            ctx.fillRect(Math.round(s3.px-tw/2), Math.round(ty), Math.round(tw), 2);
+            ctx.fillStyle = pal[4]; ctx.fillRect(Math.round(s3.px-tw/2), Math.round(ty+1), Math.round(tw), 1);
+            /* needle tips catching light */
+            ctx.fillStyle = pal[3]; ctx.fillRect(Math.round(s3.px-tw/2), Math.round(ty), 1, 1); ctx.fillRect(Math.round(s3.px+tw/2-1), Math.round(ty), 1, 1);
+          }
+          ctx.fillStyle = isDry ? pal[1] : pal[3]; ctx.fillRect(Math.round(s3.px), Math.round(topY-2), 1, 3);
+          if(isDry){ ctx.fillStyle='#b5a06a'; ctx.fillRect(Math.round(s3.px-1), Math.round(s3.py-3), 3, 1); }
+        });
+        if(m.stage>=3){
+          /* sporophytes: thin reddish seta + tilted capsule with cap */
+          for(i=0;i<4;i++){
+            var ep=clusterPos(); var eh=24+r()*9;
+            var ex=ep.px, ey=ep.py;
+            ctx.fillStyle='#9c4a26'; ctx.fillRect(Math.round(ex), Math.round(ey-eh), 1, Math.round(eh));
+            ctx.fillStyle='#c96f3f'; ctx.fillRect(Math.round(ex+1), Math.round(ey-eh+4), 1, Math.round(eh-6));
+            /* capsule body, nodding */
+            ctx.fillStyle='#8a4f27'; ctx.fillRect(Math.round(ex-1), Math.round(ey-eh-5), 5, 4); ctx.fillRect(Math.round(ex), Math.round(ey-eh-1), 3, 1);
+            ctx.fillStyle='#d89a5f'; ctx.fillRect(Math.round(ex-1), Math.round(ey-eh-6), 5, 2);
+            ctx.fillStyle='#6e3a1a'; ctx.fillRect(Math.round(ex+1), Math.round(ey-eh-7), 2, 1);
+          }
+        }
+      } else if(def.id==='suna'){
+        /* star rosettes: leaves open flat when moist, curl in and dull when dry */
+        var ros = Math.round(3+cover*9);
+        var curl = moist<38 ? (38-moist)/38 : 0; /* 0 open .. 1 tightly curled */
+        for(i=0;i<ros;i++){
+          var rp=clusterPos();
+          ctx.fillStyle='rgba(30,26,10,.30)'; ctx.fillRect(Math.round(rp.px-5), Math.round(rp.py+1), 11, 2);
+          var leaves = 7;
+          var rad2 = (6.5 - curl*3.2)*shrink*(0.7+cover*0.4);
+          for(var lf=0; lf<leaves; lf++){
+            var la = (lf/leaves)*6.283 + (i*0.7);
+            var lx = rp.px + Math.cos(la)*rad2, ly = rp.py - 1 + Math.sin(la)*rad2*0.45;
+            var col = pickC(pal, r);
+            if(curl>0.4 && lf%2===0) col = pal[2];
+            ctx.fillStyle = col;
+            if(curl<0.35){
+              /* open leaf: tapered line from centre outward + lighter tip */
+              var steps3 = 3;
+              for(var ss=1; ss<=steps3; ss++){
+                var ix = rp.px + Math.cos(la)*rad2*(ss/steps3), iy = rp.py - 1 + Math.sin(la)*rad2*0.45*(ss/steps3) - ss*0.4;
+                ctx.fillRect(Math.round(ix-1), Math.round(iy), ss===steps3?2:2, 2);
+              }
+              ctx.fillStyle = pal[3]; ctx.fillRect(Math.round(lx-1), Math.round(ly-1), 2, 1);
+            } else {
+              /* curled leaf: short hooked speck hugging the centre */
+              ctx.fillRect(Math.round(lx*0.4+rp.px*0.6-1), Math.round(rp.py-3-r()*2), 2, 3);
+              ctx.fillRect(Math.round(lx*0.4+rp.px*0.6), Math.round(rp.py-4-r()*2), 1, 2);
+            }
+          }
+          /* centre */
+          ctx.fillStyle = curl>0.4 ? pal[4] : pal[1]; ctx.fillRect(Math.round(rp.px-1), Math.round(rp.py-2), 3, 2);
+          /* fine grain around the rosette */
+          for(var gg=0; gg<4; gg++){ ctx.fillStyle=pickC(pal,r); ctx.fillRect(Math.round(rp.px-6+r()*12), Math.round(rp.py-2+r()*3), 1, 1); }
+        }
+        if(m.stage>=3){ ctx.fillStyle='#e6efb5'; for(i=0;i<5;i++){ var gp=clusterPos(); ctx.fillRect(Math.round(gp.px), Math.round(gp.py-5-r()*4), 1, 3); ctx.fillStyle='#c9d67e'; ctx.fillRect(Math.round(gp.px-1), Math.round(gp.py-8-r()*4), 3, 2); } }
+      } else { /* hai: feathery creeping fronds */
+        /* creeping stems with pinnate leaflets, spreading irregularly */
+        var fronds = Math.round(5+cover*13);
+        /* base shadow mat */
+        for(i=0;i<fronds;i++){ var fp0=clusterPos(); ctx.fillStyle='rgba(16,30,10,.30)'; ctx.fillRect(Math.round(fp0.px-6), Math.round(fp0.py+1), 13, 2); }
+        var rr3 = rng(idx*7919 + m.id.length*131 + 17);
+        for(i=0;i<fronds;i++){
+          var a3 = rr3()*6.283, d3 = Math.sqrt(rr3());
+          var fx3 = cx + Math.cos(a3)*d3*spreadX, fy3 = baseY - Math.abs(Math.sin(a3))*d3*spreadY - rr3()*3;
+          var dirx = Math.cos(a3)>=0?1:-1; if(Math.abs(Math.cos(a3))<0.25) dirx = rr3()<0.5?-1:1;
+          var flen = (8+rr3()*8)*shrink*(0.55+cover*0.55);
+          var segs = 4;
+          for(var sg=0; sg<segs; sg++){
+            var sx3 = fx3 + dirx*(sg*(flen/segs));
+            var sy3 = fy3 - sg*0.8 - rr3()*1.2;
+            ctx.fillStyle = pal[4]; ctx.fillRect(Math.round(sx3), Math.round(sy3), 2, 1);
+            /* leaflets: alternating fine teeth, shorter toward the tip */
+            var lw = Math.max(1, 4 - sg);
+            ctx.fillStyle = pickC(pal, rr3);
+            ctx.fillRect(Math.round(sx3), Math.round(sy3-lw), 1, lw); ctx.fillRect(Math.round(sx3), Math.round(sy3+1), 1, Math.max(1,lw-1));
+            if(sg%2===0){ ctx.fillStyle=pal[3]; ctx.fillRect(Math.round(sx3), Math.round(sy3-lw), 1, 1); }
+          }
+          /* frond tip highlight */
+          ctx.fillStyle = pal[3]; ctx.fillRect(Math.round(fx3+dirx*flen), Math.round(fy3-3), 2, 1);
+        }
+        /* fine leaf grain filling the gaps */
+        for(i=0;i<Math.round(18*cover);i++){ var gp2=clusterPos(); ctx.fillStyle=pickC(pal,r); ctx.fillRect(Math.round(gp2.px), Math.round(gp2.py-1-r()*3), 2, 1); if(i%4===0){ ctx.fillStyle=pal[3]; ctx.fillRect(Math.round(gp2.px), Math.round(gp2.py-3), 1, 1); } }
+        if(m.stage>=3){
+          for(i=0;i<3;i++){
+            var hp3=clusterPos(); var hh=15+r()*6;
+            ctx.fillStyle='#b06a3a'; ctx.fillRect(Math.round(hp3.px), Math.round(hp3.py-hh), 1, Math.round(hh));
+            ctx.fillStyle='#8a4f27'; ctx.fillRect(Math.round(hp3.px-1), Math.round(hp3.py-hh-4), 4, 5);
+            ctx.fillStyle='#c98a4f'; ctx.fillRect(Math.round(hp3.px-1), Math.round(hp3.py-hh-4), 4, 1);
+          }
+        }
+      }
+      ctx.restore();
+      drawWetGlisten(x,y,idx,t,isWet,r);
+      drawDrop(x,y,idx,cell,t);
+    }
+    /* wet sheen: glossy highlights + sparkling droplets when moist; none when dry */
+    function drawWetGlisten(x,y,idx,t,isWet,r){
+      if(!isWet) return;
+      var r2 = rng(idx*331+((t/9)|0));
+      ctx.fillStyle='rgba(255,255,255,.75)';
+      for(var i=0;i<4;i++){
+        var gx = x+6+r2()*44, gy = y+CELL-16+r2()*12;
+        if(((t/9)|0)%2===i%2) ctx.fillRect(Math.round(gx), Math.round(gy), 2, 1);
+      }
+      ctx.fillStyle='rgba(190,235,250,.85)';
+      for(var j=0;j<3;j++){
+        var dx2 = x+8+r2()*40, dy2 = y+CELL-10+r2()*7;
+        ctx.fillRect(Math.round(dx2), Math.round(dy2), 2, 2);
+        ctx.fillStyle='rgba(255,255,255,.9)'; ctx.fillRect(Math.round(dx2), Math.round(dy2), 1, 1);
+        ctx.fillStyle='rgba(190,235,250,.85)';
+      }
+    }
+    function drawDrop(x,y,idx,cell,t){
+      var m = cell.moss; if(!m || !m.drop) return;
+      var bob = Math.sin(t*0.15+idx)*2;
+      var dx = x+CELL/2, dy = y+13+bob;
+      ctx.fillStyle = '#57b6d9';
+      ctx.fillRect(dx-1,dy-8,3,4); ctx.fillRect(dx-3,dy-4,7,6); ctx.fillRect(dx-2,dy+2,5,3);
+      ctx.fillStyle = '#dff4fc'; ctx.fillRect(dx-1,dy-2,2,3);
+      if((frame>>2)%3===0){ ctx.fillStyle='rgba(255,255,255,.9)'; ctx.fillRect(dx+7,dy-6,2,2); ctx.fillRect(dx-9,dy+1,2,2); }
+    }
+
+    function drawDeco(x,y,idx,deco,t){
+      var cx=x+CELL/2, by=y+CELL-4;
+      if(deco==='pebble'){
+        ctx.fillStyle='#9a9a90'; ctx.fillRect(cx-13,by-8,16,8); ctx.fillRect(cx-11,by-11,12,4);
+        ctx.fillStyle='#83837a'; ctx.fillRect(cx+2,by-6,12,6);
+        ctx.fillStyle='#b5b5aa'; ctx.fillRect(cx-10,by-10,6,3);
+      } else if(deco==='mush'){
+        ctx.fillStyle='#e8dcc0'; ctx.fillRect(cx-3,by-12,6,12);
+        ctx.fillStyle='#c8452c'; ctx.fillRect(cx-12,by-20,24,6); ctx.fillRect(cx-9,by-23,18,4);
+        ctx.fillStyle='#fff'; ctx.fillRect(cx-7,by-19,3,3); ctx.fillRect(cx+3,by-21,3,3); ctx.fillRect(cx+1,by-16,2,2);
+        ctx.fillStyle='#7fae56'; ctx.fillRect(cx-16,by-3,7,3); ctx.fillRect(cx+10,by-2,6,3);
+      } else if(deco==='log'){
+        ctx.fillStyle='#8a6a42'; ctx.fillRect(x+7,by-10,CELL-14,8); ctx.fillRect(x+10,by-13,CELL-22,4);
+        ctx.fillStyle='#6f5433'; ctx.fillRect(x+12,by-7,26,2); ctx.fillRect(x+16,by-4,18,2);
+        ctx.fillStyle='#c9ab7c'; ctx.fillRect(x+8,by-10,4,8);
+        ctx.fillStyle='#5da24a'; ctx.fillRect(x+30,by-15,8,3); ctx.fillRect(x+33,by-18,3,4);
+      } else if(deco==='frog'){
+        var hop = breeze>0 ? Math.abs(Math.sin(t*0.3))*2 : 0;
+        ctx.fillStyle='#5da24a'; ctx.fillRect(cx-10,by-12-hop,20,10); ctx.fillRect(cx-8,by-16-hop,16,6);
+        ctx.fillStyle='#3f7d33'; ctx.fillRect(cx-13,by-4,7,3); ctx.fillRect(cx+7,by-4,7,3);
+        ctx.fillStyle='#fff'; ctx.fillRect(cx-7,by-18-hop,4,4); ctx.fillRect(cx+4,by-18-hop,4,4);
+        ctx.fillStyle='#1c2b16'; ctx.fillRect(cx-6,by-17-hop,2,2); ctx.fillRect(cx+5,by-17-hop,2,2);
+        ctx.fillStyle='#dff0c8'; ctx.fillRect(cx-5,by-6-hop,10,3);
+      } else if(deco==='lantern'){
+        ctx.fillStyle='#8d8d84'; ctx.fillRect(cx-9,by-4,18,4);
+        ctx.fillRect(cx-3,by-16,6,12);
+        ctx.fillStyle='#a3a398'; ctx.fillRect(cx-8,by-22,16,7);
+        ctx.fillStyle='#f7d774'; ctx.fillRect(cx-4,by-20,8,4);
+        ctx.fillStyle='#74746a'; ctx.fillRect(cx-11,by-26,22,5); ctx.fillRect(cx-2,by-31,5,5);
+      }
+    }
+
+    function draw(){
+      frame++;
+      var t = frame;
+      ctx.clearRect(0,0,cv.width,cv.height);
+      for(var idx=0; idx<COLS*ROWS; idx++){
+        var cell = state.cells[idx];
+        var x = (idx%COLS)*CELL, y = ((idx/COLS)|0)*CELL;
+        if(cell.terrain===1) drawWater(x,y,idx,t);
+        else drawSoil(x,y,idx,cell);
+        /* wet sheen */
+        if(cell.terrain!==1 && cell.moist>62){
+          ctx.fillStyle='rgba(40,70,90,.16)'; ctx.fillRect(x,y,CELL,CELL);
+        }
+        var sway = breeze>0 ? Math.round(Math.sin(t*0.22 + idx*1.3)*1.6) : (Math.sin(t*0.05+idx)*0.4);
+        if(cell.moss) drawMoss(x,y,idx,cell,t,sway);
+        if(cell.deco) drawDeco(x,y,idx,cell.deco,t);
+        /* selection hover grid */
+        ctx.strokeStyle='rgba(255,255,255,.07)'; ctx.strokeRect(x+0.5,y+0.5,CELL-1,CELL-1);
+      }
+      /* spray fx */
+      fx = fx.filter(function(f){ return t-f.t<14; });
+      fx.forEach(function(f){
+        var cx=(f.idx%COLS)*CELL+CELL/2, cy=((f.idx/COLS)|0)*CELL+CELL/2;
+        var r = rng(f.idx*31+f.t);
+        ctx.fillStyle='rgba(190,230,250,.85)';
+        for(var i=0;i<8;i++){
+          var a=r()*6.28, d=(t-f.t)*1.6+r()*8;
+          ctx.fillRect(cx+Math.cos(a)*d-1, cy+Math.sin(a)*d*0.6-1, 3,3);
+        }
+      });
+      /* breeze particles */
+      if(breeze>0){
+        ctx.fillStyle='rgba(255,255,240,.75)';
+        for(var i=0;i<7;i++){
+          var bx = (t*2.2 + i*67)%(cv.width+20)-10, by = 30+((i*53 + Math.sin(t*0.1+i)*14)%200);
+          ctx.fillRect(bx,by,5,2);
+        }
+      }
+      /* rain */
+      if(raining>0){
+        ctx.strokeStyle='rgba(200,230,250,.55)'; ctx.lineWidth=2; ctx.beginPath();
+        var rr = rng(99);
+        for(var i=0;i<46;i++){
+          var rx = rr()*cv.width, ry = (rr()*cv.height + t*14)%cv.height;
+          ctx.moveTo(rx,ry); ctx.lineTo(rx-3,ry+11);
+        }
+        ctx.stroke();
+        if(rainGain) rainGain.gain.value = state.sound ? 0.05 : 0;
+      } else if(rainGain){ rainGain.gain.value = 0; }
+      /* resident frog "Uruoi" resting by the pond */
+      (function(){
+        var fx2 = 6*CELL+34, fy2 = 2*CELL+34 + Math.round(Math.sin(t*0.08)*1);
+        ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(fx2-8, fy2+7, 18, 3);
+        ctx.fillStyle='#5da24a'; ctx.fillRect(fx2-7, fy2-2, 15, 9); ctx.fillRect(fx2-5, fy2-6, 11, 5);
+        ctx.fillStyle='#fff'; ctx.fillRect(fx2-5, fy2-8, 3, 3); ctx.fillRect(fx2+3, fy2-8, 3, 3);
+        ctx.fillStyle='#1c2b16'; ctx.fillRect(fx2-4, fy2-7, 2, 2); ctx.fillRect(fx2+4, fy2-7, 2, 2);
+        ctx.fillStyle='#dff0c8'; ctx.fillRect(fx2-3, fy2+3, 7, 2);
+      })();
+      /* story evening glow (chapter 4) */
+      if(eveningFrames>0){
+        eveningFrames--;
+        ctx.fillStyle='rgba(255,150,60,.13)'; ctx.fillRect(0,0,cv.width,cv.height);
+        ctx.fillStyle='rgba(255,190,90,.08)'; ctx.fillRect(0,cv.height*0.55,cv.width,cv.height*0.45);
+      }
+      /* day phase tint */
+      var ph = state.tickInDay/DAY_TICKS;
+      var dark = ph<0.55 ? 0 : (ph-0.55)/0.45*0.20;
+      if(dark>0.01){ ctx.fillStyle='rgba(24,32,64,'+dark.toFixed(3)+')'; ctx.fillRect(0,0,cv.width,cv.height); }
+      if(ph>0.45 && ph<0.62){ ctx.fillStyle='rgba(255,170,80,.07)'; ctx.fillRect(0,0,cv.width,cv.height); }
+    }
+
+    /* ================= interaction ================= */
+    var selectedTool = null; /* 'mist' | 'remove' | null */
+    function currentSelection(){
+      if(selectedTool) return {kind:'tool', id:selectedTool};
+      return state.selected;
+    }
+    function gardenTap(ev){
+      var rect = cv.getBoundingClientRect();
+      var px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left;
+      var py = (ev.touches ? ev.touches[0].clientY : ev.clientY) - rect.top;
+      var gx = Math.floor(px/rect.width*COLS), gy = Math.floor(py/rect.height*ROWS);
+      if(gx<0||gx>=COLS||gy<0||gy>=ROWS) return;
+      var idx = gy*COLS+gx, cell = state.cells[idx];
+      var sel = currentSelection();
+      ensureAudio(); if(AC && AC.state==='suspended') AC.resume();
+
+      if(sel.kind==='tool' && sel.id==='mist'){
+        cell.moist = Math.min(100, cell.moist+38);
+        neighbors(idx).forEach(function(n){ var c=state.cells[n]; if(c.terrain!==1) c.moist=Math.min(100,c.moist+20); });
+        fx.push({type:'spray', idx:idx, t:frame});
+        playBlip(700,300);
+        updateHUD(); save(); return;
+      }
+      if(sel.kind==='tool' && sel.id==='remove'){
+        if(cell.moss){ toast(MOSS[cell.moss.id].name+'を抜きました。'); cell.moss=null; }
+        else if(cell.deco){ state.stock[cell.deco]=(state.stock[cell.deco]||0)+1; toast(DECO[cell.deco].name+'を片付けました。'); cell.deco=null; buildDecoCards(); }
+        else toast('そこには何もありません。');
+        playBlip(300,180); save(); return;
+      }
+      /* collect droplet first */
+      if(cell.moss && cell.moss.drop){
+        cell.moss.drop=false;
+        var gain = cell.moss.stage>=3 ? 3 : 2;
+        state.drops += gain;
+        toast('しずくを集めました +'+gain);
+        playChime(); updateHUD(); save(); return;
+      }
+      if(sel.kind==='moss'){
+        if(cell.moss){ toast(MOSS[cell.moss.id].name+'（'+STAGE_NAMES[cell.moss.stage]+'）がいます。湿度 '+Math.round(cell.moist)+'%・元気度 '+Math.round(cell.moss.happy*100)+'%'); return; }
+        if(cell.deco){ toast('飾りが置いてあります。「抜く・片付ける」で片付けられます。'); return; }
+        if(cell.terrain===1){
+          if(sel.id==='zeni' || sel.id==='mizu'){ plant(idx, sel.id); }
+          else toast('水の中には植えられません。水辺が好きな苔は、近くの土に植えると喜びます。');
+          return;
+        }
+        plant(idx, sel.id); return;
+      }
+      if(sel.kind==='deco'){
+        if(cell.moss || cell.deco){ toast('そこは空いていません。'); return; }
+        if(cell.terrain===1){ toast('水の中には置けません。'); return; }
+        if((state.stock[sel.id]||0)<=0){ toast('在庫がありません。カードから買ってください。'); return; }
+        state.stock[sel.id]--; cell.deco = sel.id;
+        toast(DECO[sel.id].name+'を置きました。');
+        playBlip(500,700); buildDecoCards(); save(); return;
+      }
+      if(cell.moss) toast(MOSS[cell.moss.id].name+'（'+STAGE_NAMES[cell.moss.stage]+'）・元気度 '+Math.round(cell.moss.happy*100)+'%');
+    }
+    function plant(idx, id){
+      state.cells[idx].moss = { id:id, stage:0, growth:0, happy:0.7, drop:false, dropT:0 };
+      toast(MOSS[id].name+'の胞子を植えました。');
+      playBlip(440,660); save();
+      updateStoryPanel(); setTimeout(checkStory, 300);
+    }
+    cv.addEventListener('click', gardenTap);
+
+    /* rain button */
+    $('rainBtn').addEventListener('click', function(){
+      ensureAudio(); if(AC && AC.state==='suspended') AC.resume();
+      raining = 5;
+      toast('雨が降りはじめました。庭全体が潤います。');
+      playBlip(200,120);
+    });
+
+    /* light segmented */
+    var lightBtns = $('lightSeg').querySelectorAll('button');
+    function syncLight(){
+      lightBtns.forEach(function(b){ b.setAttribute('aria-pressed', (+b.dataset.light===state.light)?'true':'false'); });
+    }
+    lightBtns.forEach(function(b){
+      b.addEventListener('click', function(){
+        state.light = +b.dataset.light; syncLight(); save();
+        toast('日光を「'+LIGHT_NAMES[state.light]+'」にしました。');
+      });
+    });
+
+    /* tools */
+    function syncTools(){
+      $('mistBtn').setAttribute('aria-pressed', selectedTool==='mist'?'true':'false');
+      $('removeBtn').setAttribute('aria-pressed', selectedTool==='remove'?'true':'false');
+      document.querySelectorAll('#mossCards .card[data-moss]').forEach(function(c){
+        c.setAttribute('aria-pressed', (!selectedTool && state.selected.kind==='moss' && state.selected.id===c.dataset.moss)?'true':'false');
+      });
+      document.querySelectorAll('#decoCards .card[data-deco]').forEach(function(c){
+        c.setAttribute('aria-pressed', (!selectedTool && state.selected.kind==='deco' && state.selected.id===c.dataset.deco)?'true':'false');
+      });
+    }
+    $('mistBtn').addEventListener('click', function(){ selectedTool = selectedTool==='mist'?null:'mist'; syncTools(); if(selectedTool) toast('霧吹き：湿らせたいマスをタップしてください。'); });
+    $('removeBtn').addEventListener('click', function(){ selectedTool = selectedTool==='remove'?null:'remove'; syncTools(); if(selectedTool) toast('抜く・片付ける：対象のマスをタップしてください。'); });
+
+    /* ================= cards ================= */
+    function miniCanvas(drawFn){
+      var c = document.createElement('canvas'); c.width=CELL; c.height=CELL;
+      var g = c.getContext('2d');
+      var saved0 = ctx; ctx = g;
+      drawSoil(0,0,5,{terrain:0, moist:60});
+      ctx = saved0;
+      drawFn(g);
+      return c;
+    }
+    function drawMiniMoss(g, id, stage){
+      var idealMoist = { hai:62, suna:42, shippo:82, sugi:60, zeni:86, mizu:94 };
+      var fakeCell = { terrain:0, moist:(idealMoist[id]||70), moss:{id:id, stage:stage, happy:1, drop:false} };
+      var mainCtx = ctx; /* temporarily reuse drawMoss with swapped ctx */
+      var realCtx = ctx;
+      /* drawMoss uses global ctx; swap by drawing on main then copying is complex — instead call with a proxy: */
+      var saved = ctx;
+      ctx = g;
+      drawMoss(0,0,3,fakeCell,10,0);
+      ctx = saved;
+    }
+    function buildMossCards(){
+      var wrap = $('mossCards'); wrap.innerHTML='';
+      MOSSES.forEach(function(def){
+        var card = document.createElement('div'); card.className='card';
+        var unlocked = !!state.unlocked[def.id];
+        var mc = miniCanvas(function(g){ drawMiniMoss(g, def.id, 2); });
+        card.appendChild(mc);
+        var nm = document.createElement('div'); nm.className='nm px'; nm.textContent = def.name; card.appendChild(nm);
+        var ds = document.createElement('div'); ds.className='ds';
+        ds.textContent = '日光：'+def.lightTxt+'／湿り気：'+def.moistTxt;
+        card.appendChild(ds);
+        if(unlocked){
+          card.dataset.moss = def.id;
+          card.setAttribute('role','button'); card.setAttribute('tabindex','0');
+          card.setAttribute('aria-pressed','false');
+          card.addEventListener('click', function(){ selectedTool=null; state.selected={kind:'moss', id:def.id}; syncTools(); save(); toast(def.name+'を選びました。庭の土をタップして植えてください。'); });
+        } else {
+          card.classList.add('locked');
+          var cost = document.createElement('div'); cost.className='cost'; cost.textContent='未解放'; card.appendChild(cost);
+          var btn = document.createElement('button'); btn.className='unlock';
+          btn.textContent = 'しずく '+def.cost+' で解放';
+          btn.disabled = state.drops < def.cost;
+          btn.addEventListener('click', function(){
+            if(state.drops < def.cost) return;
+            state.drops -= def.cost; state.unlocked[def.id]=true;
+            toast(def.name+'を解放しました！');
+            playChime(); buildMossCards(); buildZukan(); updateHUD(); save();
+          });
+          card.appendChild(btn);
+        }
+        wrap.appendChild(card);
+      });
+      syncTools();
+    }
+    function buildDecoCards(){
+      var wrap = $('decoCards'); wrap.innerHTML='';
+      DECOS.forEach(function(def){
+        var card = document.createElement('div'); card.className='card';
+        var mc = miniCanvas(function(g){
+          var saved = ctx; ctx = g;
+          g.fillStyle = def.id==='frog'||def.id==='mush' ? '#5d7a3c' : '#6d5136'; g.fillRect(0,0,CELL,CELL);
+          drawDeco(0,0,5,def.id,10);
+          ctx = saved;
+        });
+        card.appendChild(mc);
+        var nm = document.createElement('div'); nm.className='nm px'; nm.textContent=def.name; card.appendChild(nm);
+        var ds = document.createElement('div'); ds.className='ds'; ds.textContent=def.desc; card.appendChild(ds);
+        var stock = document.createElement('div'); stock.className='stock';
+        stock.textContent = '在庫：'+(state.stock[def.id]||0)+'個（カードを押すと配置モード）';
+        card.appendChild(stock);
+        card.dataset.deco = def.id;
+        card.setAttribute('role','button'); card.setAttribute('tabindex','0'); card.setAttribute('aria-pressed','false');
+        card.addEventListener('click', function(ev){
+          if(ev.target.tagName==='BUTTON') return;
+          if((state.stock[def.id]||0)>0){ selectedTool=null; state.selected={kind:'deco', id:def.id}; syncTools(); toast(def.name+'を選びました。庭の空きマスをタップして置いてください。'); }
+          else toast('在庫がありません。下のボタンで買えます。');
+        });
+        var btn = document.createElement('button'); btn.className='unlock';
+        btn.textContent = 'しずく '+def.cost+' で買う';
+        btn.disabled = state.drops < def.cost;
+        btn.addEventListener('click', function(){
+          if(state.drops < def.cost) return;
+          state.drops -= def.cost; state.stock[def.id]=(state.stock[def.id]||0)+1;
+          selectedTool=null; state.selected={kind:'deco', id:def.id};
+          toast(def.name+'を買いました。庭の空きマスをタップして置いてください。');
+          playChime(); buildDecoCards(); updateHUD(); save();
+        });
+        card.appendChild(btn);
+        wrap.appendChild(card);
+      });
+      syncTools();
+    }
+
+    /* ================= zukan ================= */
+    function buildZukan(){
+      var grid = $('zukanGrid'); grid.innerHTML='';
+      MOSSES.forEach(function(def){
+        var e = document.createElement('div'); e.className='zentry';
+        var unlocked = !!state.unlocked[def.id];
+        if(!unlocked) e.classList.add('unknown');
+        var mc = miniCanvas(function(g){ drawMiniMoss(g, def.id, state.matured[def.id]?3:2); });
+        e.appendChild(mc);
+        var body = document.createElement('div');
+        var h = document.createElement('h3'); h.className='px'; h.textContent = unlocked ? def.name : def.name+'（未解放）';
+        var p = document.createElement('p');
+        p.textContent = unlocked
+          ? def.zukan+'（好み：日光='+def.lightTxt+'、湿り気='+def.moistTxt+'）'
+          : '好み：日光='+def.lightTxt+'、湿り気='+def.moistTxt+'。しずく '+def.cost+' で解放できます。';
+        body.appendChild(h); body.appendChild(p);
+        var planted = state.cells.some(function(c){ return c.moss && c.moss.id===def.id; });
+        var badge = document.createElement('span'); badge.className='badge';
+        badge.textContent = state.matured[def.id] ? '胞子体まで育てた' : planted ? '育成中' : unlocked ? '解放済み' : '未解放';
+        body.appendChild(badge);
+        e.appendChild(body);
+        grid.appendChild(e);
+      });
+    }
+    $('zukanBtn').addEventListener('click', function(){
+      var p = $('zukanPanel'); var open = p.hidden;
+      p.hidden = !open;
+      $('zukanBtn').setAttribute('aria-pressed', open?'true':'false');
+      if(open){ buildZukan(); p.scrollIntoView({behavior:'smooth', block:'start'}); }
+    });
+
+    /* ================= HUD ================= */
+    function updateHUD(){
+      $('dayLabel').textContent = state.day+'日目';
+      $('dropLabel').textContent = state.drops;
+      var avg = 0; state.cells.forEach(function(c){ avg += c.moist; });
+      avg = Math.round(avg/state.cells.length);
+      $('humMeter').style.width = avg+'%';
+      $('humLabel').textContent = avg+'%';
+      /* refresh affordability */
+      document.querySelectorAll('#mossCards .unlock, #decoCards .unlock').forEach(function(b){
+        /* leave disabled state to rebuilds except simple refresh below */
+      });
+    }
+    /* keep buy/unlock buttons' disabled state fresh without full rebuild */
+    setInterval(function(){
+      document.querySelectorAll('#mossCards .card.locked .unlock').forEach(function(b, i){
+        var locked = MOSSES.filter(function(d){ return !state.unlocked[d.id]; });
+        if(locked[i]) b.disabled = state.drops < locked[i].cost;
+      });
+      document.querySelectorAll('#decoCards .unlock').forEach(function(b, i){
+        if(DECOS[i]) b.disabled = state.drops < DECOS[i].cost;
+      });
+    }, 1500);
+
+    /* ================= story UI ================= */
+    $('storyClose').addEventListener('click', function(){
+      $('storyOverlay').hidden=true; storyOpen=false; save();
+      if(!state.seenHelp){ $('helpOverlay').hidden=false; }
+      else { setTimeout(checkStory, 350); }
+    });
+    $('memoryBtn').addEventListener('click', function(){ buildMemoryList(); $('memoryOverlay').hidden=false; });
+    $('memoryClose').addEventListener('click', function(){ $('memoryOverlay').hidden=true; setTimeout(checkStory, 350); });
+    $('storyNowBtn').addEventListener('click', function(){
+      var next = nextStoryEvent();
+      if(next && next.id==='prologue'){ showStory('prologue'); return; }
+      /* otherwise re-read the most recent story already met — future chapters open on their own when conditions are met */
+      for(var i=STORY_ORDER.length-1;i>=0;i--){
+        if(state.storySeen[STORY_ORDER[i]]){ showStory(STORY_ORDER[i]); return; }
+      }
+      showStory('prologue');
+    });
+
+    /* ================= help / reset ================= */
+    $('helpBtn').addEventListener('click', function(){ $('helpOverlay').hidden=false; });
+    $('helpClose').addEventListener('click', function(){
+      $('helpOverlay').hidden=true; state.seenHelp=true; save();
+    });
+    var resetArmed=false, resetTimer=null;
+    $('resetBtn').addEventListener('click', function(){
+      if(!resetArmed){
+        resetArmed=true; this.textContent='本当に消しますか？ もう一度押すと最初からになります';
+        resetTimer=setTimeout(function(){ resetArmed=false; $('resetBtn').textContent='はじめからやり直す（保存を消す）'; }, 3500);
+        return;
+      }
+      clearTimeout(resetTimer);
+      try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+      state = freshState(); selectedTool=null; raining=0; eveningFrames=0;
+      syncLight(); buildMossCards(); buildDecoCards(); buildZukan(); updateHUD();
+      buildMemoryList(); updateStoryPanel();
+      $('helpOverlay').hidden=true;
+      showStory('prologue');
+      this.textContent='はじめからやり直す（保存を消す）'; resetArmed=false;
+      toast('新しい庭になりました。');
+    });
+
+    /* ================= sound button ================= */
+    $('soundBtn').addEventListener('click', function(){ setSound(!state.sound); });
+
+    /* ================= main loops ================= */
+    buildMossCards(); buildDecoCards(); buildZukan();
+    buildMemoryList(); updateStoryPanel();
+    syncLight(); updateHUD();
+    if(state.sound){ /* restore label only; audio starts on first tap */ $('soundBtn').textContent='サウンド ON'; $('soundBtn').setAttribute('aria-pressed','true'); }
+    if(!state.storySeen.prologue){
+      /* first meeting with the garden & notebook (also for players migrating from an older save) */
+      showStory('prologue');
+    } else if(!state.seenHelp) $('helpOverlay').hidden=false;
+    else setTimeout(checkStory, 800);
+    setInterval(tick, 1500);
+    (function loop(){ if(breeze>0) breeze--; draw(); requestAnimationFrame(loop); })();
+    /* gentle breeze scheduler */
+    setInterval(function(){
+      if(breeze<=0 && Math.random()<0.6){ breeze = 200; }
+    }, 9000);
+    </script>
+  </body>
+</html>
