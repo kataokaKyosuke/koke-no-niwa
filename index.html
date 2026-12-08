@@ -76,6 +76,7 @@
       }
       canvas#garden{ display:block; width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; cursor:pointer; touch-action:manipulation; }
       canvas#cxGarden{ display:block; width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; cursor:pointer; touch-action:manipulation; }
+      canvas#roomGarden{ display:block; width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; cursor:pointer; touch-action:manipulation; }
       .toast{
         min-height:26px; margin-top:8px; color:#fdf6d8; font-size:13.5px; line-height:1.5;
         text-shadow:0 1px 2px rgba(0,0,0,.45); padding:0 2px;
@@ -2206,14 +2207,28 @@
       function rr(x,y,w,h,c){ roomCtx.fillStyle=c; roomCtx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); }
       rr(0,0,W,280,'#e9dfc9'); rr(0,168,W,112,'#b08954'); rr(0,164,W,5,'#8a6a3e');
       for(var fx=0;fx<W;fx+=56) rr(fx,168,2,112,'rgba(120,85,45,.35)');
+      /* pixel details: wallpaper dots, floor grain, baseboard */
+      var wr=rng(777);
+      for(var wd=0;wd<130;wd++){ rr(wr()*W, wr()*158, 3,3,'rgba(178,150,105,.35)'); }
+      for(var fg=0;fg<70;fg++){ rr(wr()*W, 172+wr()*104, 6,2,'rgba(110,78,40,.30)'); }
+      rr(0,158,W,6,'#d8c9a8');
+      /* wall shelf with tiny pots */
+      rr(150,96,120,6,'#8a6a3e'); rr(150,102,6,10,'#77592f'); rr(264,102,6,10,'#77592f');
+      rr(168,82,16,14,'#b56545'); rr(170,74,12,8,'#4c9a44'); rr(206,84,14,12,'#4a6d8c'); rr(208,76,10,8,'#6fbf5a'); rr(240,83,15,13,'#e8e6df'); rr(243,75,9,8,'#7a8a63');
       /* window */
       rr(300,26,104,96,'#a8cdea'); rr(300,26,104,6,'#8a6a3e'); rr(300,116,104,6,'#8a6a3e'); rr(300,26,6,96,'#8a6a3e'); rr(398,26,6,96,'#8a6a3e'); rr(349,26,4,96,'#8a6a3e');
       rr(330,44,18,18,'#fdf3b0');
+      /* curtains + pixel clouds outside */
+      rr(292,20,14,110,'#b8563f'); rr(306,20,4,110,'#a34c34'); rr(398,20,14,110,'#b8563f'); rr(398,20,4,110,'#a34c34');
+      rr(316,58,26,7,'rgba(255,255,255,.85)'); rr(322,52,14,6,'rgba(255,255,255,.85)'); rr(362,84,30,7,'rgba(255,255,255,.7)');
       /* picture frame (grandfather's note) */
       rr(36,34,72,54,'#8a6a3e'); rr(41,39,62,44,'#f5efdd');
       roomCtx.fillStyle='#5a5142'; roomCtx.font='10px sans-serif'; roomCtx.textAlign='center'; roomCtx.fillText('植物は急がない', 72, 58); roomCtx.fillText('― 祖父', 72, 74);
       /* rug */
       rr(120,238,208,30,'rgba(178,86,63,.5)'); rr(128,243,192,20,'rgba(232,226,212,.35)');
+      for(var rf=124;rf<324;rf+=8){ rr(rf,268,3,6,'rgba(178,86,63,.6)'); }
+      /* floor lamp */
+      rr(424,120,4,52,'#5a5142'); rr(416,108,20,12,'#f2c14e'); rr(420,120,12,4,'#d8a93a');
       /* items */
       var savedCtx=cxCtx; cxCtx=roomCtx;
       state.room.items.forEach(function(it,idx){
