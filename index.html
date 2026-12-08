@@ -1055,6 +1055,7 @@
 
     var DAY_TICKS = 26;
     function tick(){
+      if(state && state.sound && AC && !bgmTimer) startBgm();
       state.tickInDay++;
       if(state.tickInDay>=DAY_TICKS){
         state.tickInDay=0; state.day++;
@@ -1148,6 +1149,56 @@
       g.gain.setValueAtTime(0.12,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);
       o.connect(g); g.connect(master); o.start(t); o.stop(t+0.25);
     }
+
+    /* ================= BGM (original, composed in code: nostalgic JRPG-style loop) ================= */
+    var bgmTimer=null, bgmStep=0, bgmNext=0;
+    var BGM_BPM=96, BGM_CHORDS=[
+      { root:146.83, tones:[293.66,369.99,440.00] },  /* D */
+      { root:123.47, tones:[246.94,293.66,369.99] },  /* Bm */
+      { root:98.00,  tones:[196.00,246.94,293.66] },  /* G */
+      { root:110.00, tones:[220.00,277.18,329.63] },  /* A */
+      { root:146.83, tones:[293.66,369.99,440.00] },  /* D */
+      { root:123.47, tones:[246.94,293.66,369.99] },  /* Bm */
+      { root:98.00,  tones:[196.00,246.94,293.66] },  /* G */
+      { root:110.00, tones:[220.00,277.18,329.63] }   /* A */
+    ];
+    var BGM_MEL=[ /* 8 bars x 8 eighth-notes, midi notes, 0=rest. Original melody. */
+      74,0,71,74, 76,0,74,0,
+      71,0,69,71, 74,0,0,0,
+      67,69,71,0, 74,71,69,0,
+      69,0,71,74, 76,0,74,71,
+      74,0,76,78, 76,74,71,0,
+      71,74,0,71, 69,0,66,0,
+      67,69,71,74, 76,0,74,0,
+      74,0,0,71, 69,0,0,0
+    ];
+    function mf(m){ return 440*Math.pow(2,(m-69)/12); }
+    function bgmScheduleStep(step, when){
+      var spb=60/BGM_BPM, bar=Math.floor(step/8)%8, s8=step%8, chord=BGM_CHORDS[bar];
+      var inHouse = !$('caudexScreen').hidden;
+      if(s8===0){
+        chord.tones.forEach(function(f){ note(f, when, spb*4.2, 0.035, 'sine'); });
+        note(chord.root/2, when, spb*2, 0.10, 'triangle');
+      }
+      if(s8===4) note(chord.root/2, when, spb*2, 0.08, 'triangle');
+      var arpF=[chord.tones[0], chord.tones[2], chord.tones[0]*2, chord.tones[1]][step%4];
+      note(arpF, when, spb*0.9, inHouse?0.045:0.028, 'triangle');
+      var m=BGM_MEL[step%64];
+      if(m) note(mf(m), when, spb*1.7, 0.075, 'triangle');
+      if(inHouse && s8===6 && bar%2===1) note(mf(81), when, spb, 0.03, 'sine');
+    }
+    function startBgm(){
+      if(!AC || bgmTimer) return;
+      bgmStep=0; bgmNext=AC.currentTime+0.1;
+      bgmTimer=setInterval(function(){
+        if(!AC || !state.sound){ stopBgm(); return; }
+        while(bgmNext < AC.currentTime+0.35){
+          bgmScheduleStep(bgmStep, bgmNext);
+          bgmNext += (60/BGM_BPM)/2; bgmStep++;
+        }
+      }, 180);
+    }
+    function stopBgm(){ if(bgmTimer){ clearInterval(bgmTimer); bgmTimer=null; } }
     function setSound(on){
       state.sound = on;
       $('soundBtn').textContent = on ? 'サウンド ON' : 'サウンド OFF';
@@ -1155,8 +1206,9 @@
       if(on){
         ensureAudio();
         if(AC && AC.state==='suspended') AC.resume();
-        if(!melodyTimer) melodyTimer=setInterval(melodyTick, 950);
-        melodyTick();
+        startBgm();
+      } else {
+        stopBgm();
       }
       save();
     }
