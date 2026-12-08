@@ -1,0 +1,7 @@
+# 作業ボード（担当宣言）
+
+作業を始める前にここへ1行書き、終わったら状態を更新してください。同じ場所の同時作業を防ぐためのものです。
+
+| 日付 | 担当 | ブランチ | 触る場所 | 状態 |
+|---|---|---|---|---|
+| 2026-12-08 | KanNishiura | feat/kan-caudex-status-economy | index.html（実生ハウス：ステータス・経済・発芽難易度）／README／CHANGELOG／CONTRIBUTING／WORKLOG | PR #1 に追加コミット |
