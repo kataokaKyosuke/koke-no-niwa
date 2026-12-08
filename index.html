@@ -219,6 +219,7 @@
       <div class="tabs" role="tablist" aria-label="画面の切り替え">
         <button class="tabbtn" id="tabMoss" data-screen="moss" aria-pressed="true">🌿 苔の庭</button>
         <button class="tabbtn" id="tabCaudex" data-screen="caudex" aria-pressed="false">🪴 実生ハウス</button>
+        <button class="tabbtn" id="tabRoom" data-screen="room" aria-pressed="false">🏠 お部屋</button>
       </div>
 
       <div id="mossScreen">
@@ -330,6 +331,42 @@
         <div class="cards" id="seedCards"></div>
       </section>
 
+      <section class="panel story-panel" aria-label="祖父のものがたり">
+        <div class="story-head">
+          <h2 class="px" style="margin:0">祖父のものがたり</h2>
+          <span class="story-dots" id="cxStoryDots"></span>
+        </div>
+        <p class="sub" id="cxStoryHint">実生ハウスで植物を育てていくと、祖父の道具箱から見つかったノートのお話が少しずつ開きます。</p>
+        <div class="row"><button class="toolbtn" id="cxStoryBtn">お話を読む</button></div>
+      </section>
+
+      <section class="panel" aria-label="ハウスの拡張">
+        <h2 class="px">ハウスの拡張</h2>
+        <p class="sub" id="cxSlotInfo">ポットの置き場所は6か所です。</p>
+        <div class="row"><button class="toolbtn" id="cxSlotBtn">置き場所を増やす</button></div>
+      </section>
+
+      <section class="panel" aria-label="デザイン鉢ショップ">
+        <h2 class="px">デザイン鉢ショップ</h2>
+        <p class="sub">お気に入りの鉢を買って、ステータス画面から植え替えできます。買った鉢は在庫になり、植え替えで外した鉢は在庫に戻ります。</p>
+        <div class="cards" id="potShopCards"></div>
+      </section>
+
+      </div>
+
+      <div id="roomScreen" hidden>
+      <!-- interior room -->
+      <div class="terrarium">
+        <div class="glass">
+          <canvas id="roomGarden" width="448" height="280" aria-label="お部屋のインテリア。飾った株をタップで選び、空いた場所をタップすると移動できます"></canvas>
+        </div>
+        <div class="toast">完成した株を飾るお部屋です。株をタップで選び、空いた場所をタップすると移動できます。</div>
+      </div>
+
+      <section class="panel" aria-label="コレクション">
+        <h2 class="px">コレクション</h2>
+        <div id="roomInfo"><p class="sub" style="margin:0">まだ何も飾っていません。実生ハウスで成熟した株のステータスから「お部屋に飾る」を選んでください。</p></div>
+      </section>
       </div>
 
       <!-- zukan -->
@@ -377,6 +414,13 @@
           <li><b>ものがたり：</b>祖母のノートと、庭に住むカエル「うるおい」のお話です。苔を育てていくと、少しずつ新しい章が開きます。読んだお話は「思い出」からいつでも読み返せます。急ぐ必要はありません。</li>
         </ul>
         <p>枯れたり失敗したりはしません。眺めているだけでも大丈夫です。</p>
+        <h3 class="px" style="margin:14px 0 4px">セーブデータの引継ぎ</h3>
+        <p style="margin:0 0 6px">別の端末やブラウザへ引っ越すときは、書き出した文字列をコピーして、新しい環境で読み込んでください（読み込むと今の保存は上書きされます）。</p>
+        <textarea id="saveBox" rows="3" style="width:100%;box-sizing:border-box" placeholder="ここにセーブデータが表示／貼り付けされます"></textarea>
+        <div class="row" style="margin:8px 0">
+          <button class="toolbtn" id="saveExportBtn">セーブを書き出す</button>
+          <button class="toolbtn" id="saveImportBtn">セーブを読み込む</button>
+        </div>
         <button class="bigbtn" id="helpClose">庭へ行く</button>
         <button class="danger" id="resetBtn">はじめからやり直す（保存を消す）</button>
       </div>
@@ -466,6 +510,7 @@
       return { heater:1, light:1, koshi:true, vent:false, mistBoost:0,
         unlocked:{ gra:true, ade:true }, selectedSeed:'gra',
         money:0, seeds:{ gra:10, ade:10 }, selectedPot:-1,
+        potSlots:6, potStock:{}, stats:{ germinated:0, matured:0, sold:0, pollinated:0, displayed:0 }, cxStorySeen:{},
         pots:[null,null,null,null,null,null], maturedCx:{} };
     }
     function cxSizeCm(pot){
@@ -493,6 +538,85 @@
     function cxSellPrice(pot){ var info=cxPriceInfo(pot); return info? info.price : 0; }
     function cxTemp(){ var s=state.caudex; return 20 + s.heater*4 + (s.light===2?1:0); }
     function cxHum(){ var s=state.caudex; var h=45 + (s.koshi?25:0) - (s.vent?18:0) + (s.mistBoost||0); return Math.max(25, Math.min(97, Math.round(h))); }
+
+    /* ================= design pots ================= */
+    var POT_DESIGNS = [
+      { id:'std', name:'素焼き鉢', price:0, colors:[ { n:'テラコッタ', main:'#b56545', rim:'#8f4a31' } ] },
+      { id:'shiro', name:'白磁の鉢', price:400, colors:[ { n:'白', main:'#e8e6df', rim:'#c9c6bb' }, { n:'薄青', main:'#cfdde8', rim:'#a9c2d4' } ] },
+      { id:'kuro', name:'黒マット鉢', price:450, colors:[ { n:'黒', main:'#3a3a3d', rim:'#26262a' }, { n:'グレー', main:'#6d6d70', rim:'#4c4c4f' } ] },
+      { id:'seiji', name:'青磁の鉢', price:600, colors:[ { n:'青磁', main:'#9db8a4', rim:'#74957e' }, { n:'濃青', main:'#4a6d8c', rim:'#33506a' } ] },
+      { id:'shima', name:'縞模様の鉢', price:500, stripe:true, colors:[ { n:'茶縞', main:'#a9805a', rim:'#7d5c3c' }, { n:'黒縞', main:'#565048', rim:'#37322c' } ] },
+      { id:'dot', name:'ドット鉢', price:550, dot:true, colors:[ { n:'白地に赤', main:'#e8e2d4', rim:'#b8563f' }, { n:'黒地に白', main:'#3d3d40', rim:'#e8e6df' } ] },
+      { id:'kin', name:'金彩の鉢', price:1200, colors:[ { n:'黒に金', main:'#33302a', rim:'#c9a94e' }, { n:'白に金', main:'#e9e6da', rim:'#c9a94e' } ] },
+      { id:'glass', name:'ガラスの鉢', price:800, glass:true, colors:[ { n:'透明', main:'#bcd6dd', rim:'#8fb4c0' }, { n:'水色', main:'#a8cdea', rim:'#7ba7cc' } ] },
+      { id:'moku', name:'木目の鉢', price:700, colors:[ { n:'明るい木', main:'#b98d5f', rim:'#8f6a42' }, { n:'暗い木', main:'#7a5a38', rim:'#5a4128' } ] },
+      { id:'ai', name:'藍染の鉢', price:650, colors:[ { n:'藍', main:'#3d4f7a', rim:'#2a3a5c' }, { n:'浅葱', main:'#7a9cc4', rim:'#557a9e' } ] },
+      { id:'ou', name:'王冠の鉢', price:2000, crown:true, colors:[ { n:'金', main:'#d4af5e', rim:'#a37f33' }, { n:'銀', main:'#cfd2d6', rim:'#9aa0a6' } ] }
+    ];
+    var POTD = {}; POT_DESIGNS.forEach(function(d){ POTD[d.id]=d; });
+    function potColor(key){
+      if(!key || key==='std') return POT_DESIGNS[0].colors[0];
+      var parts=key.split(':'), d=POTD[parts[0]];
+      if(!d) return POT_DESIGNS[0].colors[0];
+      return d.colors[+parts[1]||0] || d.colors[0];
+    }
+    function potDesignOf(key){ if(!key) return POT_DESIGNS[0]; return POTD[key.split(':')[0]] || POT_DESIGNS[0]; }
+
+    /* ================= grandfather story (caudex) ================= */
+    var CX_STORY = [
+      { id:'cx_prologue', label:'プロローグ', title:'祖父の道具箱', hint:'実生ハウスを開いてみよう。',
+        lines:[
+          { text:'物置の奥から、祖父の道具箱が出てきた。底には園芸ラベルと一緒に、小さなノートが入っていた。' },
+          { who:'祖父のノート', note:true, text:'「植物はな、急かすと拗ねる。待てるやつが、いちばん大きいのを育てる」' },
+          { text:'祖父は塊根植物が好きで、若い頃にマダガスカルの話をよくしていたらしい。ノートの余白には、温度と湿度の数字が几帳面に並んでいた。' },
+          { who:'祖父のノート', note:true, text:'「種は鮮度が命。まいたら、あとは信じて待つだけだ」' },
+          { text:'道具箱の種袋は空だったけれど、育て方はここに残っている。祖母の庭の隣で、今度は祖父のハウスを始めてみよう。' }
+        ]},
+      { id:'cx_ch1', label:'第1章', title:'はじめての芽', hint:'どれかの種を発芽させてみよう。',
+        lines:[
+          { text:'最初の芽が出た朝、祖父のノートの続きをめくった。発芽の記録の横に、小さな丸印がついていた。' },
+          { who:'祖父のノート', note:true, text:'「芽が出た日は祝日だ。何もしないで、ただ眺める日」' },
+          { text:'祖父も同じように、この小さな緑を祝っていたのだと思う。祝い方は静かで、少しだけ誇らしかった。' }
+        ]},
+      { id:'cx_ch2', label:'第2章', title:'ぷっくりの約束', hint:'どれかの株を成熟（塊根ぷっくり／ロゼット）まで育ててみよう。',
+        lines:[
+          { text:'塊根がぷっくり太ってきた。ノートには、祖父が何年もかけて育てた株の寸法が、年ごとに記録されていた。' },
+          { who:'祖父のノート', note:true, text:'「大きさじゃない。形だ。形のいい株は、育てた人間の性格が出る」' },
+          { text:'祖父の株はもう残っていない。けれど寸法の隣の「今年も元気」の文字が、祖父の声みたいに聞こえた。' }
+        ]},
+      { id:'cx_ch3', label:'第3章', title:'はじめての売り子', hint:'育てた株を売ってみよう。',
+        lines:[
+          { text:'育てた株が初めて売れた。祖父のノートには、近所の人に株を分けた記録もあった。値段の横には「ありがとう」とだけ。' },
+          { who:'祖父のノート', note:true, text:'「売るのは別れじゃない。次の誰かの窓辺で、続きが始まるだけだ」' },
+          { text:'売れたお金で新しい種を買った。祖父の循環は、今も回っている。' }
+        ]},
+      { id:'cx_ch4', label:'第4章', title:'種をつなぐ', hint:'受粉（または子株）で種を取ってみよう。',
+        lines:[
+          { text:'受粉がうまくいって、種が取れた。祖父のノートの最後のほうには、自家採取の種の記録があった。' },
+          { who:'祖父のノート', note:true, text:'「自家採取の種は発芽がいい。なぜなら、ここの空気を知っているからだ」' },
+          { text:'祖父が大事にしていた「鮮度が命」は、たぶんこのことだった。種は、場所の記憶を持っている。' }
+        ]},
+      { id:'cx_ending', label:'終章', title:'祖父の部屋', hint:'完成した株を3つ、お部屋に飾ってみよう。',
+        lines:[
+          { text:'育てた株たちが、お部屋に並んだ。窓辺の光の中で、どれも祖父のノートの寸法より、少しだけ自慢げに見える。' },
+          { who:'祖父のノート', note:true, text:'「庭は外だけじゃない。部屋の中に緑がある家は、人が優しくなる」' },
+          { text:'祖母の庭と、祖父のハウスと、この部屋。植物と暮らす日々は、二人から受け取ったものだった。' },
+          { who:'祖父のノート', note:true, text:'「あとは、あんたの形に育てなさい」' },
+          { text:'ノートを閉じて、今日も水やりの続きをする。植物は急がない。育てる人も、急がなくていい。' }
+        ]}
+    ];
+    var CX_STORY_BY_ID = {}; CX_STORY.forEach(function(s){ CX_STORY_BY_ID[s.id]=s; });
+    var CX_STORY_ORDER = ['cx_prologue','cx_ch1','cx_ch2','cx_ch3','cx_ch4','cx_ending'];
+    function cxStoryMet(id){
+      var st=(state.caudex&&state.caudex.stats)||{};
+      if(id==='cx_prologue') return true;
+      if(id==='cx_ch1') return (st.germinated||0)>=1;
+      if(id==='cx_ch2') return (st.matured||0)>=1;
+      if(id==='cx_ch3') return (st.sold||0)>=1;
+      if(id==='cx_ch4') return (st.pollinated||0)>=1;
+      if(id==='cx_ending') return (st.displayed||0)>=3;
+      return false;
+    }
     function cxStageName(pot){
       if(pot && CX[pot.id] && CX[pot.id].form==='agave') return ['種','発芽','双葉','本葉','ロゼット'][pot.stage];
       return CX_STAGES[pot.stage];
@@ -536,7 +660,7 @@
           if(pot.germT>=def.germTicks){
             var chance = def.germ * Math.max(0.3, Math.min(1.15, envScore)) * ((pot.mold||0)>50 ? 0.6 : 1);
             if(Math.random()<chance){
-              pot.stage=1; pot.growth=0;
+              pot.stage=1; pot.growth=0; s.stats.germinated++; checkCxStorySoon();
               toast(def.name+'が発芽しました！');
               playBlip(660,880);
             } else {
@@ -551,7 +675,7 @@
           if(pot.growth>=100){
             pot.growth=0; pot.stage++;
             if(pot.stage>=4 && !s.maturedCx[pot.id]){
-              s.maturedCx[pot.id]=true; state.drops+=3;
+              s.maturedCx[pot.id]=true; s.stats.matured++; state.drops+=3; checkCxStorySoon();
               toast(def.form==='agave' ? def.name+'のロゼットが完成しました！ ごほうびのしずく +3' : def.name+'の塊根がぷっくり育ちました！ ごほうびのしずく +3'); playChime();
             } else toast(def.name+'が「'+cxStageName(pot)+'」になりました。');
           }
@@ -594,6 +718,12 @@
       document.querySelectorAll('#cxLightSeg button').forEach(function(b){ b.setAttribute('aria-pressed', (+b.dataset.v===s.light)?'true':'false'); });
       if($('cxKoshiBtn')){ $('cxKoshiBtn').setAttribute('aria-pressed', s.koshi?'true':'false'); $('cxKoshiBtn').textContent='腰水 '+(s.koshi?'ON':'OFF'); }
       if($('cxVentBtn')) $('cxVentBtn').setAttribute('aria-pressed', s.vent?'true':'false');
+      if($('cxSlotInfo')){
+        var np = s.potSlots>=12 ? null : 500+(s.potSlots-6)*350;
+        $('cxSlotInfo').textContent = 'ポットの置き場所は'+s.potSlots+'か所です。' + (np? '次は ¥'+np+' で増やせます（最大12か所）。' : '最大まで増えています。');
+        $('cxSlotBtn').textContent = np? '置き場所を増やす（¥'+np+'）' : '置き場所は最大です';
+        $('cxSlotBtn').disabled = !np;
+      }
       renderCxStatus();
     }
     function cxPotTap(i){
@@ -604,7 +734,7 @@
         var def=CX[s.selectedSeed];
         if((s.seeds[s.selectedSeed]||0)<=0){ toast(def.name+'の種を持っていません。種カードから買えます。'); renderCaudex(); return; }
         s.seeds[s.selectedSeed]--;
-        s.pots[i]={ id:s.selectedSeed, stage:0, growth:0, happy:0.7, age:0, germT:0, mold:0, cool:0, sizeVar:Math.round((0.8+Math.random()*0.45)*100)/100, formQ:Math.round((0.85+Math.random()*0.25)*100)/100, variant:Math.floor(Math.random()*3) };
+        s.pots[i]={ id:s.selectedSeed, stage:0, growth:0, happy:0.7, age:0, germT:0, mold:0, cool:0, sizeVar:Math.round((0.8+Math.random()*0.45)*100)/100, formQ:Math.round((0.85+Math.random()*0.25)*100)/100, variant:Math.floor(Math.random()*3), design:'std' };
         toast(def.name+'の種をまきました（残り'+s.seeds[s.selectedSeed]+'粒）。温度 '+cxTemp()+'℃・湿度 '+cxHum()+'%。発芽率の目安は約'+Math.round(def.germ*100)+'%です。'); playBlip(440,660);
         buildSeedCards();
       } else {
@@ -650,7 +780,19 @@
         if(pot.cool>0) acts+='<span class="ds">子株は休憩中です（あと'+Math.ceil(pot.cool/26)+'日ほど）</span>';
         else acts+='<button class="toolbtn" data-act="pup">子株を収穫する</button>';
       }
+      if(pot.stage>=4) acts+='<button class="toolbtn" data-act="display">お部屋に飾る</button>';
       acts+='<button class="toolbtn" data-act="remove">片付ける</button></div>';
+      /* repot choices */
+      var rp='<div class="row" style="margin-top:6px"><span class="grouplabel">植え替え：</span>';
+      var curKey=pot.design||'std';
+      var keys=['std'].concat(Object.keys(s.potStock).filter(function(k){ return s.potStock[k]>0; }));
+      keys.forEach(function(k){
+        if(k===curKey) return;
+        var d=potDesignOf(k), c=potColor(k);
+        rp+='<button class="toolbtn" data-act="repot" data-key="'+k+'">'+d.name+'（'+c.n+(k==='std'?'':'／在庫'+s.potStock[k])+'）</button>';
+      });
+      rp+='<span class="ds">今の鉢：'+potDesignOf(curKey).name+'（'+potColor(curKey).n+'）</span></div>';
+      acts+=rp;
       body.innerHTML=html+acts; bindCxActions(body, i);
     }
     function bindCxActions(body, i){
@@ -659,17 +801,29 @@
           var s=state.caudex, pot=s.pots[i]; if(!pot) return;
           var def=CX[pot.id], act=b.dataset.act;
           if(act==='remove'){ s.pots[i]=null; toast('ポットを片付けました。'); }
+          if(act==='display'){
+            var cell=roomFreeCell(); if(!cell){ toast('お部屋の置き場所がいっぱいです。'); return; }
+            state.room.items.push({ uid:state.room.nextUid++, sp:pot.id, cell:cell, sizeVar:pot.sizeVar||1, formQ:pot.formQ||1, variant:pot.variant||0, design:pot.design||'std', sizeCm:cxSizeCm(pot) });
+            s.stats.displayed++; s.pots[i]=null; s.selectedPot=-1;
+            toast(def.name+'をお部屋に飾りました。お部屋タブで配置を変えられます。'); playChime(); checkCxStorySoon();
+          }
+          if(act==='repot'){
+            var nk=b.dataset.key, ok2=pot.design||'std';
+            if(nk!=='std'){ if((s.potStock[nk]||0)<=0) return; s.potStock[nk]--; }
+            if(ok2!=='std') s.potStock[ok2]=(s.potStock[ok2]||0)+1;
+            pot.design=nk; toast(potDesignOf(nk).name+'（'+potColor(nk).n+'）に植え替えました。'); buildPotShop();
+          }
           if(act==='sell'){
-            var price=cxSellPrice(pot); s.money+=price; s.pots[i]=null;
+            var price=cxSellPrice(pot); s.money+=price; s.stats.sold++; s.pots[i]=null;
             toast(def.name+'を ¥'+price+' で売りました。所持金 ¥'+s.money); playChime();
           }
           if(act==='pollinate'){
             var partner=s.pots.some(function(q,j){ return j!==i && q && !q.dormant && q.id===pot.id && q.stage>=4; });
             if(partner){ var n=3+Math.floor(Math.random()*3); s.seeds[pot.id]=(s.seeds[pot.id]||0)+n; pot.cool=300; toast('別の株と受粉できました。'+def.name+'の種を '+n+'粒 手に入れました！'); }
             else { s.seeds[pot.id]=(s.seeds[pot.id]||0)+1; pot.cool=300; toast('自家受粉しました。種は1粒だけ取れましたが、自家受粉の種は発芽率が下がりやすいと言われます。同じ種類をもう1株、成熟まで育てると交配受粉できます。'); }
-            playChime(); buildSeedCards();
+            s.stats.pollinated++; playChime(); buildSeedCards(); checkCxStorySoon();
           }
-          if(act==='pup'){ s.seeds[pot.id]=(s.seeds[pot.id]||0)+1; pot.cool=300; toast(def.name+'の子株を収穫しました。種と同じようにまけます（+1）。'); buildSeedCards(); }
+          if(act==='pup'){ s.stats.pollinated++; s.seeds[pot.id]=(s.seeds[pot.id]||0)+1; pot.cool=300; toast(def.name+'の子株を収穫しました。種と同じようにまけます（+1）。'); buildSeedCards(); }
           renderCaudex(); updateHUD(); save();
         });
       });
@@ -732,7 +886,8 @@
       if(!state || !state.caudex) return;
       if(!cxCv){ cxCv=$('cxGarden'); if(!cxCv) return; cxCtx=cxCv.getContext('2d'); }
       if($('caudexScreen').hidden) return;
-      var s=state.caudex, W=448, H=280, t=frame;
+      var s=state.caudex, W=448, slots=s.potSlots||6, rows=Math.ceil(slots/3), H=rows*140, t=frame;
+      if(cxCv.height!==H) cxCv.height=H;
       var light=s.light, hum=cxHum(), temp=cxTemp();
       /* sky / glass background by light */
       if(light===0){ cxRect(0,0,W,H,'#77836d'); cxRect(0,0,W,90,'#66755e'); }
@@ -748,19 +903,25 @@
       /* glass panes */
       cxCtx.fillStyle='rgba(255,255,255,.13)'; cxCtx.fillRect(148,0,3,H); cxCtx.fillRect(298,0,3,H); cxCtx.fillRect(0,138,W,3);
       /* shelves */
-      for(var row=0; row<2; row++){
+      for(var row=0; row<rows; row++){
         var shelfY=128+row*140;
         cxRect(6,shelfY,436,10,'#7c5c38'); cxRect(6,shelfY,436,3,'#96754c');
         if(s.koshi){ cxRect(14,shelfY-6,420,5,'rgba(70,140,190,.55)'); }
       }
       /* pots + plants */
-      for(var i=0;i<6;i++){
+      for(var i=0;i<slots;i++){
         var col=i%3, rw=(i/3)|0;
         var cxp=col*149+75, potY=84+rw*140, potBase=124+rw*140;
-        /* pot (terracotta) */
-        cxRect(cxp-26,potY,52,8,'#b56545'); cxRect(cxp-23,potY+8,46,10,'#a5573a'); cxRect(cxp-19,potY+18,38,12,'#9c5136'); cxRect(cxp-15,potY+30,30,10,'#8f4a31');
-        cxRect(cxp-24,potY+1,48,4,'#4a3826');
         var pot=s.pots[i];
+        /* pot (design-aware) */
+        var pc=potColor(pot?pot.design:'std'), pd=potDesignOf(pot?pot.design:'std');
+        if(pd.glass) cxCtx.globalAlpha=0.6;
+        cxRect(cxp-26,potY,52,8,pc.rim); cxRect(cxp-23,potY+8,46,10,pc.main); cxRect(cxp-19,potY+18,38,12,pc.main); cxRect(cxp-15,potY+30,30,10,pc.rim);
+        if(pd.glass) cxCtx.globalAlpha=1;
+        if(pd.stripe){ cxRect(cxp-22,potY+12,44,3,pc.rim); cxRect(cxp-19,potY+22,38,3,pc.rim); }
+        if(pd.dot){ cxCtx.fillStyle=pc.rim; [[-14,14],[0,18],[14,14],[-7,26],[8,26]].forEach(function(dxy){ cxCtx.fillRect(cxp+dxy[0]-2,potY+dxy[1],4,4); }); }
+        if(pd.crown){ cxCtx.fillStyle=pc.rim; for(var cw=-18;cw<=18;cw+=12){ cxCtx.beginPath(); cxCtx.moveTo(cxp+cw-4,potY); cxCtx.lineTo(cxp+cw,potY-6); cxCtx.lineTo(cxp+cw+4,potY); cxCtx.closePath(); cxCtx.fill(); } }
+        cxRect(cxp-24,potY+1,48,4,'#4a3826');
         if(pot){ drawCxPlant(cxp, potY+2, pot, t, i); }
         else { cxCtx.fillStyle='rgba(30,40,25,.45)'; cxCtx.font='11px sans-serif'; cxCtx.textAlign='center'; cxCtx.fillText('空きポット', cxp, potY+24); }
         /* name plate */
@@ -868,7 +1029,7 @@
         unlocked:{ hai:true, suna:true },
         stock:{}, matured:{},
         storySeen:{}, fusa:{},
-        selected:{ kind:'moss', id:'hai' }, caudex: freshCaudex(),
+        selected:{ kind:'moss', id:'hai' }, caudex: freshCaudex(), room:{ items:[], selectedUid:0, nextUid:1 },
         cells:cells
       };
     }
@@ -895,7 +1056,7 @@
       });
       Object.keys(state.matured||{}).forEach(function(id){ state.fusa[id]=true; });
     })();
-    (function migrateCaudex(){ if(!state.caudex) state.caudex=freshCaudex(); if(!state.caudex.pots) state.caudex.pots=freshCaudex().pots; if(!state.caudex.unlocked) state.caudex.unlocked={gra:true,ade:true}; if(!state.caudex.seeds) state.caudex.seeds={gra:10,ade:10}; if(state.caudex.money===undefined) state.caudex.money=0; if(state.caudex.selectedPot===undefined) state.caudex.selectedPot=-1; state.caudex.pots.forEach(function(pt){ if(pt){ if(pt.sizeVar===undefined) pt.sizeVar=1; if(pt.formQ===undefined) pt.formQ=1; if(pt.variant===undefined) pt.variant=0; } }); })();
+    (function migrateCaudex(){ if(!state.caudex) state.caudex=freshCaudex(); if(!state.caudex.pots) state.caudex.pots=freshCaudex().pots; if(!state.caudex.unlocked) state.caudex.unlocked={gra:true,ade:true}; if(!state.caudex.seeds) state.caudex.seeds={gra:10,ade:10}; if(state.caudex.money===undefined) state.caudex.money=0; if(state.caudex.selectedPot===undefined) state.caudex.selectedPot=-1; if(!state.caudex.potSlots) state.caudex.potSlots=6; if(!state.caudex.potStock) state.caudex.potStock={}; if(!state.caudex.stats) state.caudex.stats={ germinated:0, matured:0, sold:0, pollinated:0, displayed:0 }; if(!state.caudex.cxStorySeen) state.caudex.cxStorySeen={}; while(state.caudex.pots.length<state.caudex.potSlots) state.caudex.pots.push(null); if(!state.room) state.room={ items:[], selectedUid:0, nextUid:1 }; state.caudex.pots.forEach(function(pt){ if(pt){ if(pt.sizeVar===undefined) pt.sizeVar=1; if(pt.formQ===undefined) pt.formQ=1; if(pt.variant===undefined) pt.variant=0; } }); })();
 
     /* ================= helpers ================= */
     function $(id){ return document.getElementById(id); }
@@ -1954,13 +2115,157 @@
       currentScreen = name;
       $('mossScreen').hidden = name!=='moss';
       $('caudexScreen').hidden = name!=='caudex';
+      $('roomScreen').hidden = name!=='room';
       $('tabMoss').setAttribute('aria-pressed', name==='moss'?'true':'false');
       $('tabCaudex').setAttribute('aria-pressed', name==='caudex'?'true':'false');
-      if(name==='caudex'){ buildSeedCards(); renderCaudex(); }
+      $('tabRoom').setAttribute('aria-pressed', name==='room'?'true':'false');
+      if(name==='caudex'){ buildSeedCards(); buildPotShop(); renderCaudex(); updateCxStoryPanel(); if(!state.caudex.cxStorySeen.cx_prologue) showCxStory('cx_prologue'); else checkCxStory(); }
+      if(name==='room'){ renderRoomInfo(); checkCxStory(); }
       window.scrollTo({top:0, behavior:'smooth'});
     }
     $('tabMoss').addEventListener('click', function(){ switchScreen('moss'); });
     $('tabCaudex').addEventListener('click', function(){ switchScreen('caudex'); });
+    $('tabRoom').addEventListener('click', function(){ switchScreen('room'); });
+
+
+    /* ================= design pot shop ================= */
+    function buildPotShop(){
+      var wrap=$('potShopCards'); if(!wrap || !state.caudex) return; wrap.innerHTML='';
+      POT_DESIGNS.forEach(function(d){
+        var card=document.createElement('div'); card.className='card';
+        var html='<span class="nm">'+d.name+'</span>';
+        d.colors.forEach(function(c,ci){
+          var key=d.id+':'+ci, stock=state.caudex.potStock[key]||0;
+          html+='<span class="ds"><span style="display:inline-block;width:12px;height:12px;background:'+c.main+';border:2px solid '+c.rim+';border-radius:3px;vertical-align:-2px"></span> '+c.n+(d.id==='std'?'（最初から使えます）':'／在庫 '+stock)+'</span>';
+          if(d.id!=='std') html+='<button type="button" class="unlock" data-potbuy="'+key+'" '+(state.caudex.money<d.price?'disabled':'')+'>買う（¥'+d.price+'）</button>';
+        });
+        card.innerHTML=html;
+        card.addEventListener('click', function(ev){
+          var b=ev.target.closest('[data-potbuy]'); if(!b) return;
+          var key=b.dataset.potbuy, dd=potDesignOf(key);
+          if(state.caudex.money>=dd.price){ state.caudex.money-=dd.price; state.caudex.potStock[key]=(state.caudex.potStock[key]||0)+1; toast(dd.name+'（'+potColor(key).n+'）を買いました。ステータスから植え替えできます。'); }
+          else toast('お金が足りません。');
+          buildPotShop(); updateHUD(); save();
+        });
+        wrap.appendChild(card);
+      });
+    }
+
+    /* ================= grandfather story UI ================= */
+    var cxStoryTimer=null;
+    function checkCxStorySoon(){ if(cxStoryTimer) return; cxStoryTimer=setTimeout(function(){ cxStoryTimer=null; checkCxStory(); }, 600); }
+    function showCxStory(id){
+      var ev=CX_STORY_BY_ID[id]; if(!ev) return;
+      state.caudex.cxStorySeen[id]=true;
+      $('storyEventLabel').textContent='祖父のものがたり '+ev.label;
+      $('storyEventTitle').textContent=ev.title;
+      var body=$('storyEventBody'); body.innerHTML='';
+      ev.lines.forEach(function(line){
+        var pp=document.createElement('p');
+        if(line.note) pp.className='note-line';
+        if(line.who){ var w=document.createElement('span'); w.className='who'; w.textContent=line.who; pp.appendChild(w); }
+        pp.appendChild(document.createTextNode(line.text));
+        body.appendChild(pp);
+      });
+      $('storyOverlay').hidden=false; storyOpen=true;
+      updateCxStoryPanel(); save();
+    }
+    function checkCxStory(){
+      if(storyOpen || !$('storyOverlay').hidden || !$('helpOverlay').hidden || !$('memoryOverlay').hidden) return;
+      if(currentScreen!=='caudex' && currentScreen!=='room') return;
+      for(var i=0;i<CX_STORY_ORDER.length;i++){
+        var id=CX_STORY_ORDER[i];
+        if(!state.caudex.cxStorySeen[id] && cxStoryMet(id)){ showCxStory(id); toast('祖父のものがたりが進みました：'+CX_STORY_BY_ID[id].label+'「'+CX_STORY_BY_ID[id].title+'」'); return; }
+      }
+    }
+    function updateCxStoryPanel(){
+      var dots=$('cxStoryDots'); if(!dots || !state.caudex) return; dots.innerHTML='';
+      CX_STORY.forEach(function(ev){
+        var sp=document.createElement('span');
+        if(state.caudex.cxStorySeen[ev.id]) sp.className='done';
+        else if(cxStoryMet(ev.id)) sp.className='now';
+        dots.appendChild(sp);
+      });
+      var next=CX_STORY.filter(function(ev){ return !state.caudex.cxStorySeen[ev.id] && cxStoryMet(ev.id); })[0];
+      var upcoming=CX_STORY.filter(function(ev){ return !state.caudex.cxStorySeen[ev.id] && !cxStoryMet(ev.id); })[0];
+      if($('cxStoryHint')) $('cxStoryHint').textContent = next ? ('新しいお話が開いています：'+next.label+'「'+next.title+'」') : (upcoming ? ('次のお話のヒント：'+upcoming.hint) : '祖父のものがたりは全部読みました。');
+    }
+
+    /* ================= interior room ================= */
+    var roomCv=null, roomCtx=null;
+    function roomFreeCell(){
+      var used={}; state.room.items.forEach(function(it){ used[it.cell]=true; });
+      for(var c=0;c<12;c++) if(!used[c]) return c;
+      return -1;
+    }
+    function drawRoom(){
+      if(!state || !state.room) return;
+      if(!roomCv){ roomCv=$('roomGarden'); if(!roomCv) return; roomCtx=roomCv.getContext('2d'); }
+      if($('roomScreen').hidden) return;
+      var W=448;
+      function rr(x,y,w,h,c){ roomCtx.fillStyle=c; roomCtx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); }
+      rr(0,0,W,280,'#e9dfc9'); rr(0,168,W,112,'#b08954'); rr(0,164,W,5,'#8a6a3e');
+      for(var fx=0;fx<W;fx+=56) rr(fx,168,2,112,'rgba(120,85,45,.35)');
+      /* window */
+      rr(300,26,104,96,'#a8cdea'); rr(300,26,104,6,'#8a6a3e'); rr(300,116,104,6,'#8a6a3e'); rr(300,26,6,96,'#8a6a3e'); rr(398,26,6,96,'#8a6a3e'); rr(349,26,4,96,'#8a6a3e');
+      rr(330,44,18,18,'#fdf3b0');
+      /* picture frame (grandfather's note) */
+      rr(36,34,72,54,'#8a6a3e'); rr(41,39,62,44,'#f5efdd');
+      roomCtx.fillStyle='#5a5142'; roomCtx.font='10px sans-serif'; roomCtx.textAlign='center'; roomCtx.fillText('植物は急がない', 72, 58); roomCtx.fillText('― 祖父', 72, 74);
+      /* rug */
+      rr(120,238,208,30,'rgba(178,86,63,.5)'); rr(128,243,192,20,'rgba(232,226,212,.35)');
+      /* items */
+      var savedCtx=cxCtx; cxCtx=roomCtx;
+      state.room.items.forEach(function(it,idx){
+        var col=it.cell%6, row=Math.floor(it.cell/6);
+        var cxp=37+col*74, baseY=212+row*46;
+        var pc=potColor(it.design), pd=potDesignOf(it.design);
+        if(pd.glass) roomCtx.globalAlpha=0.6;
+        rr(cxp-17,baseY,34,6,pc.rim); rr(cxp-15,baseY+6,30,8,pc.main); rr(cxp-12,baseY+14,24,8,pc.rim);
+        if(pd.glass) roomCtx.globalAlpha=1;
+        if(pd.stripe){ rr(cxp-14,baseY+9,28,2,pc.rim); }
+        if(pd.dot){ roomCtx.fillStyle=pc.rim; roomCtx.fillRect(cxp-8,baseY+9,3,3); roomCtx.fillRect(cxp+4,baseY+11,3,3); }
+        if(pd.crown){ roomCtx.fillStyle=pc.rim; for(var cw=-10;cw<=10;cw+=10){ roomCtx.beginPath(); roomCtx.moveTo(cxp+cw-3,baseY); roomCtx.lineTo(cxp+cw,baseY-5); roomCtx.lineTo(cxp+cw+3,baseY); roomCtx.closePath(); roomCtx.fill(); } }
+        rr(cxp-15,baseY+1,30,3,'#4a3826');
+        drawCxPlant(cxp, baseY+1, { id:it.sp, stage:4, happy:0.95, sizeVar:it.sizeVar, formQ:it.formQ, variant:it.variant, dormant:false }, frame, idx);
+        if(state.room.selectedUid===it.uid){
+          roomCtx.strokeStyle='#ffd94a'; roomCtx.lineWidth=3; roomCtx.strokeRect(col*74+4, 128+row*46, 66, 128);
+        }
+      });
+      cxCtx=savedCtx;
+    }
+    function renderRoomInfo(){
+      var box=$('roomInfo'); if(!box || !state.room) return;
+      if(!state.room.items.length){ box.innerHTML='<p class="sub" style="margin:0">まだ何も飾っていません。実生ハウスで成熟した株のステータスから「お部屋に飾る」を選んでください。</p>'; return; }
+      var counts={}; state.room.items.forEach(function(it){ counts[it.sp]=(counts[it.sp]||0)+1; });
+      var html='<p class="sub" style="margin:0 0 6px">飾っている株：'+state.room.items.length+'株（'+Object.keys(counts).map(function(k){ return CX[k].name+'×'+counts[k]; }).join('、')+'）</p>';
+      var sel=state.room.items.filter(function(it){ return it.uid===state.room.selectedUid; })[0];
+      if(sel){
+        html+='<p style="margin:0 0 4px"><b>'+CX[sel.sp].name+'</b>（約'+sel.sizeCm+'cm／'+cxFormRank(sel.formQ)+'／鉢：'+potDesignOf(sel.design).name+'）</p>'
+          +'<div class="row"><button class="toolbtn" data-roomact="back">ハウスに戻す</button><button class="toolbtn" data-roomact="sell">売る（¥'+cxSellPrice({ id:sel.sp, stage:4, happy:0.9, sizeVar:sel.sizeVar, formQ:sel.formQ, dormant:false })+'）</button></div>'
+          +'<p class="sub" style="margin:6px 0 0">空いた場所をタップすると、この株を移動できます。</p>';
+      } else html+='<p class="sub" style="margin:0">株をタップすると選べます。選んだあと空いた場所をタップすると移動できます。</p>';
+      box.innerHTML=html;
+      box.querySelectorAll('[data-roomact]').forEach(function(b){
+        b.addEventListener('click', function(){
+          var it=state.room.items.filter(function(x){ return x.uid===state.room.selectedUid; })[0]; if(!it) return;
+          if(b.dataset.roomact==='back'){
+            var ei=state.caudex.pots.indexOf(null);
+            if(ei<0){ toast('ハウスのポットに空きがありません。'); return; }
+            state.caudex.pots[ei]={ id:it.sp, stage:4, growth:0, happy:0.9, age:800, germT:0, mold:0, cool:0, sizeVar:it.sizeVar, formQ:it.formQ, variant:it.variant, design:it.design };
+            state.room.items=state.room.items.filter(function(x){ return x.uid!==it.uid; });
+            state.caudex.stats.displayed=Math.max(0,state.caudex.stats.displayed-1);
+            toast(CX[it.sp].name+'をハウスに戻しました。');
+          } else {
+            var price=cxSellPrice({ id:it.sp, stage:4, happy:0.9, sizeVar:it.sizeVar, formQ:it.formQ, dormant:false });
+            state.caudex.money+=price; state.caudex.stats.sold++;
+            state.room.items=state.room.items.filter(function(x){ return x.uid!==it.uid; });
+            toast(CX[it.sp].name+'を ¥'+price+' で売りました。');
+          }
+          state.room.selectedUid=0; renderRoomInfo(); updateHUD(); save();
+        });
+      });
+    }
 
     /* ================= caudex controls ================= */
     document.querySelectorAll('#cxHeaterSeg button').forEach(function(b){ b.addEventListener('click', function(){ state.caudex.heater=+b.dataset.v; toast('ヒーターを切り替えました。ハウスは約'+cxTemp()+'℃です。'); renderCaudex(); save(); }); });
@@ -1968,11 +2273,49 @@
     $('cxKoshiBtn').addEventListener('click', function(){ state.caudex.koshi=!state.caudex.koshi; toast(state.caudex.koshi?'腰水を始めました。湿度が上がります。':'腰水を止めました。'); renderCaudex(); save(); });
     $('cxVentBtn').addEventListener('click', function(){ state.caudex.vent=!state.caudex.vent; toast(state.caudex.vent?'換気中です。湿度が下がり、蒸れを防ぎます。':'換気を止めました。'); renderCaudex(); save(); });
     $('cxMistBtn').addEventListener('click', function(){ state.caudex.mistBoost=Math.min(20,(state.caudex.mistBoost||0)+14); toast('ハウスに霧吹きしました。しばらく湿度が上がります。'); renderCaudex(); save(); });
+    $('cxSlotBtn').addEventListener('click', function(){
+      var s=state.caudex; if(s.potSlots>=12) return;
+      var price=500+(s.potSlots-6)*350;
+      if(s.money<price){ toast('お金が足りません（¥'+price+'）。株を売るとお金になります。'); return; }
+      s.money-=price; s.potSlots++; s.pots.push(null);
+      toast('ポットの置き場所が'+s.potSlots+'か所になりました。'); renderCaudex(); updateHUD(); save();
+    });
+    $('cxStoryBtn').addEventListener('click', function(){
+      var target=null;
+      for(var i=0;i<CX_STORY_ORDER.length;i++){ var id=CX_STORY_ORDER[i]; if(!state.caudex.cxStorySeen[id] && cxStoryMet(id)){ target=id; break; } }
+      if(!target){ for(var j=CX_STORY_ORDER.length-1;j>=0;j--){ if(state.caudex.cxStorySeen[CX_STORY_ORDER[j]]){ target=CX_STORY_ORDER[j]; break; } } }
+      if(target) showCxStory(target); else toast('まだ読めるお話がありません。');
+    });
+    $('roomGarden').addEventListener('click', function(ev){
+      var rect=$('roomGarden').getBoundingClientRect();
+      var px=(ev.clientX-rect.left)/rect.width*448, py=(ev.clientY-rect.top)/rect.height*280;
+      var col=Math.floor(px/74), row=py<174?0:1;
+      if(col<0||col>5) return;
+      var cell=row*6+col;
+      var hit=state.room.items.filter(function(it){ return it.cell===cell; })[0];
+      if(hit){ state.room.selectedUid=hit.uid; renderRoomInfo(); save(); return; }
+      var sel=state.room.items.filter(function(it){ return it.uid===state.room.selectedUid; })[0];
+      if(sel){ sel.cell=cell; toast(CX[sel.sp].name+'を移動しました。'); renderRoomInfo(); save(); }
+    });
+    $('saveExportBtn').addEventListener('click', function(){
+      try{ $('saveBox').value=btoa(unescape(encodeURIComponent(JSON.stringify(state)))); $('saveBox').select(); toast('セーブを書き出しました。文字列をコピーして保管してください。'); }catch(e){ toast('書き出しに失敗しました。'); }
+    });
+    $('saveImportBtn').addEventListener('click', function(){
+      try{
+        var parsed=JSON.parse(decodeURIComponent(escape(atob($('saveBox').value.trim()))));
+        if(!parsed || !parsed.cells || !parsed.caudex) throw new Error('bad');
+        localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
+        toast('セーブを読み込みました。再読み込みします。');
+        setTimeout(function(){ location.reload(); }, 600);
+      }catch(e){ toast('読み込めませんでした。文字列が正しいか確認してください。'); }
+    });
     $('cxGarden').addEventListener('click', function(ev){
       var rect=$('cxGarden').getBoundingClientRect();
-      var px=(ev.clientX-rect.left)/rect.width*448, py=(ev.clientY-rect.top)/rect.height*280;
+      var px=(ev.clientX-rect.left)/rect.width*448, py=(ev.clientY-rect.top)/rect.height*$('cxGarden').height;
       var col=Math.floor(px/149), row=Math.floor(py/140);
-      if(col<0||col>2||row<0||row>1) return;
+      var maxRow=Math.ceil((state.caudex.potSlots||6)/3);
+      if(col<0||col>2||row<0||row>=maxRow) return;
+      if(row*3+col>=(state.caudex.potSlots||6)) return;
       cxPotTap(row*3+col);
     });
 
@@ -2031,7 +2374,7 @@
     } else if(!state.seenHelp) $('helpOverlay').hidden=false;
     else setTimeout(checkStory, 800);
     setInterval(tick, 1500);
-    (function loop(){ if(breeze>0) breeze--; draw(); drawCxHouse(); requestAnimationFrame(loop); })();
+    (function loop(){ if(breeze>0) breeze--; draw(); drawCxHouse(); drawRoom(); requestAnimationFrame(loop); })();
     /* gentle breeze scheduler */
     setInterval(function(){
       if(breeze<=0 && Math.random()<0.6){ breeze = 200; }

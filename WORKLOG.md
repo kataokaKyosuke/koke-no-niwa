@@ -4,4 +4,4 @@
 
 | 日付 | 担当 | ブランチ | 触る場所 | 状態 |
 |---|---|---|---|---|
-| 2026-12-08 | KanNishiura | feat/kan-caudex-status-economy | index.html（実生ハウス：ステータス・経済・発芽難易度）／README／CHANGELOG／CONTRIBUTING／WORKLOG | PR #1 に追加コミット |
+| 2026-12-08 | KanNishiura | feat/kan-caudex-status-economy | index.html（実生ハウス拡張：置き場所・デザイン鉢・お部屋・祖父の物語・セーブ引継ぎ）／README／CHANGELOG／CONTRIBUTING／WORKLOG | PR #1 に追加コミット |
