@@ -130,6 +130,15 @@
       .card .unlock:disabled{ opacity:.45; cursor:not-allowed; }
       .card .stock{ font-size:11.5px; color:var(--ink-soft); }
 
+      /* ---------- screen tabs ---------- */
+      .tabs{ display:flex; gap:8px; margin-bottom:10px; }
+      .tabbtn{ flex:1; border:2px solid var(--line); background:var(--panel); color:var(--ink); border-radius:var(--radius); padding:10px 12px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; box-shadow:var(--shadow); }
+      .tabbtn[aria-pressed="true"]{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+      .house{ background:linear-gradient(180deg, #8a6a42, #6b4e2c); }
+      .house-glass{ background:linear-gradient(180deg, #d9e8c9, #b9d19b); padding:10px; }
+      .house .pots{ gap:10px; }
+      .house .pot{ background:rgba(251,253,244,.88); }
+
       /* ---------- caudex house ---------- */
       .pots{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
       .pot{ border:2px solid var(--line); border-radius:var(--radius); background:var(--panel2); padding:10px 6px; text-align:center; cursor:pointer; font-family:inherit; color:var(--ink); min-height:104px; }
@@ -204,6 +213,13 @@
         <button class="iconbtn" id="helpBtn">遊び方</button>
       </div>
 
+      <!-- screen tabs -->
+      <div class="tabs" role="tablist" aria-label="画面の切り替え">
+        <button class="tabbtn" id="tabMoss" data-screen="moss" aria-pressed="true">🌿 苔の庭</button>
+        <button class="tabbtn" id="tabCaudex" data-screen="caudex" aria-pressed="false">🪴 実生ハウス</button>
+      </div>
+
+      <div id="mossScreen">
       <!-- terrarium -->
       <div class="terrarium">
         <div class="glass">
@@ -260,16 +276,25 @@
         <div class="cards" id="decoCards"></div>
       </section>
 
-      <!-- caudex house -->
-      <section class="panel" aria-label="実生ハウス">
-        <h2 class="px">実生ハウス（塊根植物）</h2>
-        <p class="sub">苔とは別の環境です。塊根植物は種から育てます。温度・湿度・ライトを合わせると早く育ち、合わないとゆっくりになりますが、枯れることはありません。種は鮮度が命。まいたら温かく見守りましょう。</p>
+      </div>
+
+      <div id="caudexScreen" hidden>
+      <!-- caudex screen -->
+      <div class="terrarium house">
+        <div class="glass house-glass">
+          <div class="pots" id="cxPots" aria-label="実生ハウスのポット。空のポットをタップして種まきできます"></div>
+        </div>
+        <div class="toast">種を選んで、空のポットをタップすると種まきできます。温かく、明るく、蒸らさないのがコツです。</div>
+      </div>
+
+      <section class="panel" aria-label="実生ハウスの環境と道具">
+        <h2 class="px">環境と道具（実生ハウス）</h2>
         <div class="row">
           <div class="stat envstat"><span class="lbl">ハウスの温度</span><b class="px" id="cxTemp">24℃</b></div>
           <div class="stat envstat grow"><span class="lbl">ハウスの湿度</span><div class="meter"><i id="cxHumMeter"></i></div><b class="px" id="cxHum" style="font-size:14px">70%</b></div>
         </div>
         <div class="row">
-          <span class="grouplabel">ヒーター（底面）</span>
+          <span class="grouplabel">ヒーター（底面・ハウス全体）</span>
           <div class="seg" role="group" aria-label="ヒーター" id="cxHeaterSeg">
             <button data-v="0" aria-pressed="false">OFF（室温）</button>
             <button data-v="1" aria-pressed="true">弱・約24℃</button>
@@ -277,7 +302,7 @@
           </div>
         </div>
         <div class="row">
-          <span class="grouplabel">ライト</span>
+          <span class="grouplabel">ライト（ハウス全体）</span>
           <div class="seg" role="group" aria-label="ライト" id="cxLightSeg">
             <button data-v="0" aria-pressed="false">消灯</button>
             <button data-v="1" aria-pressed="true">ふつう</button>
@@ -290,11 +315,15 @@
           <button class="toolbtn" id="cxVentBtn" aria-pressed="false">換気する</button>
           <button class="toolbtn" id="cxMistBtn">霧吹き（ハウス）</button>
         </div>
-        <div class="row"><span class="grouplabel">種を選んで、空のポットをタップすると種まきできます</span></div>
-        <div class="cards" id="seedCards"></div>
-        <div class="row" style="margin-top:12px"><span class="grouplabel">ポット（6鉢）</span></div>
-        <div class="pots" id="cxPots"></div>
       </section>
+
+      <section class="panel" aria-label="種を選ぶ">
+        <h2 class="px">種をまく（塊根植物）</h2>
+        <p class="sub">種を選んで、上のハウスの空いているポットをタップすると種まきできます。成長は「種→発芽→双葉→幼苗→塊根ぷっくり」の5段階。環境が合わないとゆっくりになりますが、枯れることはありません。種は鮮度が命です。</p>
+        <div class="cards" id="seedCards"></div>
+      </section>
+
+      </div>
 
       <!-- zukan -->
       <section class="panel" id="zukanPanel" hidden aria-label="苔図鑑">
@@ -1590,6 +1619,20 @@
         if(DECOS[i]) b.disabled = state.drops < DECOS[i].cost;
       });
     }, 1500);
+
+    /* ================= screen tabs ================= */
+    var currentScreen = 'moss';
+    function switchScreen(name){
+      currentScreen = name;
+      $('mossScreen').hidden = name!=='moss';
+      $('caudexScreen').hidden = name!=='caudex';
+      $('tabMoss').setAttribute('aria-pressed', name==='moss'?'true':'false');
+      $('tabCaudex').setAttribute('aria-pressed', name==='caudex'?'true':'false');
+      if(name==='caudex'){ buildSeedCards(); renderCaudex(); }
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+    $('tabMoss').addEventListener('click', function(){ switchScreen('moss'); });
+    $('tabCaudex').addEventListener('click', function(){ switchScreen('caudex'); });
 
     /* ================= caudex controls ================= */
     document.querySelectorAll('#cxHeaterSeg button').forEach(function(b){ b.addEventListener('click', function(){ state.caudex.heater=+b.dataset.v; toast('ヒーターを切り替えました。ハウスは約'+cxTemp()+'℃です。'); renderCaudex(); save(); }); });
