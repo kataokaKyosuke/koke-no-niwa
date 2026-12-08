@@ -646,12 +646,34 @@
           else if(humNow<70) pot.mold=Math.max(0,(pot.mold||0)-1.5);
         } else if(s.vent) pot.mold=Math.max(0,(pot.mold||0)-3);
         var moldFactor = (pot.mold||0)>50 ? 0.35 : 1;
+        if((pot.rot||0)>50) moldFactor*=0.3; else if((pot.rot||0)>25) moldFactor*=0.65;
+        if(pot.dead) moldFactor=0;
         pot.happy += ((score*moldFactor) - pot.happy)*0.25;
         if(pot.stage>=1 && !pot.dormant){
           if(pot.sizeVar===undefined) pot.sizeVar=1;
           if(pot.formQ===undefined) pot.formQ=1;
           /* well-kept plants grow into a better form; stressed plants grow wild */
-          pot.formQ = Math.max(0.6, Math.min(1.4, pot.formQ + (pot.happy-0.62)*0.012));
+          pot.formQ = Math.max(0.6, Math.min(1.4, pot.formQ + (pot.happy-0.62)*0.012 - ((pot.burn||0)>60 ? 0.004 : 0)));
+        }
+        /* --- management damage: root rot & leaf burn (recoverable if fixed early) --- */
+        if(!pot.dormant && !pot.dead){
+          var tempNow=cxTemp();
+          var overwet = humNow > def.hum[1]+12 || (def.form==='agave' && s.koshi && humNow>55);
+          var steamy = humNow>88 && !s.vent && tempNow>=27;
+          if(overwet) pot.rot=Math.min(100,(pot.rot||0) + (def.form==='agave'?1.6:0.9) * (pot.stage<=1?1.4:1));
+          if(steamy) pot.rot=Math.min(100,(pot.rot||0)+0.7);
+          if(!overwet && !steamy) pot.rot=Math.max(0,(pot.rot||0) - (s.vent?1.2:0.5));
+          var hotStrong = s.light===2 && tempNow>=29;
+          if(hotStrong && (pot.stage<=1 || def.id==='ebi')) pot.burn=Math.min(100,(pot.burn||0)+1.1);
+          else if(hotStrong && pot.stage<=2) pot.burn=Math.min(100,(pot.burn||0)+0.4);
+          else if(s.light<=1) pot.burn=Math.max(0,(pot.burn||0)-0.15);
+          if((pot.rot||0)>=100){
+            pot.rotTimer=(pot.rotTimer||0)+1;
+            if(pot.rotTimer>40){
+              pot.dead=true;
+              toast(def.name+'が根腐れで枯れてしまいました…。祖父のノート：「水のやりすぎは、愛情の押し売りだ」'); playBlip(300,140);
+            }
+          } else pot.rotTimer=Math.max(0,(pot.rotTimer||0)-1);
         }
         if(pot.dormant) return;
         if(pot.stage===0){
@@ -735,7 +757,7 @@
         var def=CX[s.selectedSeed];
         if((s.seeds[s.selectedSeed]||0)<=0){ toast(def.name+'の種を持っていません。種カードから買えます。'); renderCaudex(); return; }
         s.seeds[s.selectedSeed]--;
-        s.pots[i]={ id:s.selectedSeed, stage:0, growth:0, happy:0.7, age:0, germT:0, mold:0, cool:0, sizeVar:Math.round((0.8+Math.random()*0.45)*100)/100, formQ:Math.round((0.85+Math.random()*0.25)*100)/100, variant:Math.floor(Math.random()*3), design:'std' };
+        s.pots[i]={ id:s.selectedSeed, stage:0, growth:0, happy:0.7, age:0, germT:0, mold:0, cool:0, sizeVar:Math.round((0.8+Math.random()*0.45)*100)/100, formQ:Math.round((0.85+Math.random()*0.25)*100)/100, variant:Math.floor(Math.random()*3), design:'std', rot:0, burn:0, rotTimer:0, dead:false };
         toast(def.name+'の種をまきました（残り'+s.seeds[s.selectedSeed]+'粒）。温度 '+cxTemp()+'℃・湿度 '+cxHum()+'%。発芽率の目安は約'+Math.round(def.germ*100)+'%です。'); playBlip(440,660);
         buildSeedCards();
       } else {
@@ -758,6 +780,12 @@
           +'<div class="row"><button class="toolbtn" data-act="remove">種を取り除く</button></div>';
         body.innerHTML=html; bindCxActions(body, i); return;
       }
+      if(pot.dead){
+        body.innerHTML='<p style="margin:0 0 4px"><b>ポット'+(i+1)+'番：'+def.name+'</b></p>'
+          +'<p class="sub" style="margin:0 0 8px">根腐れが進んで、枯れてしまいました。長く湿りすぎ・蒸れが続くと、根が傷んで回復できなくなります。片付けて、新しい種で再挑戦できます。</p>'
+          +'<div class="row"><button class="toolbtn" data-act="remove">片付ける</button></div>';
+        bindCxActions(body, i); return;
+      }
       var stageLine = pot.stage===0
         ? '発芽まで：あと約'+Math.max(0, Math.round(100-(pot.germT||0)/def.germTicks*100))+'%（発芽率の目安 約'+Math.round(def.germ*100)+'%）'
         : '成長段階：'+cxStageName(pot)+'（'+(pot.stage+1)+'/5）　次の段階まで あと約'+(pot.stage>=4?'―（完成）':Math.round(100-pot.growth)+'%');
@@ -765,6 +793,7 @@
       html+='<p class="sub" style="margin:0 0 2px">'+stageLine+'</p>'
         +'<p class="sub" style="margin:0 0 2px">サイズ：約'+cxSizeCm(pot)+'cm（この種類は成熟で約'+def.size+'cm／この株は'+sizeType+'タイプ）／フォルム：'+cxFormRank(pot.formQ||1)+'</p>'
         +'<p class="sub" style="margin:0 0 2px">まいてから '+days+'日目／元気度 '+Math.round(pot.happy*100)+'%／カビの様子：'+((pot.mold||0)>50?'カビが出ています（換気すると改善します）':(pot.mold||0)>20?'少しカビっぽい（蒸れに注意）':'問題なし')+'</p>'
+        +'<p class="sub" style="margin:0 0 2px">根腐れ：'+((pot.rot||0)<15?'問題なし':(pot.rot||0)<40?'注意（湿りすぎが続いています）':(pot.rot||0)<70?'危険（根が傷み始めています。腰水を止めて換気を）':'重症（このままだと枯れます。すぐ乾かし気味に）')+'／葉焼け：'+((pot.burn||0)<20?'なし':(pot.burn||0)<50?'軽い葉焼け（葉先が白っぽくなっています）':'葉焼けが進行中（ライトを弱める・温度を下げると止まります）')+'</p>'
         +'<p class="sub" style="margin:0 0 8px">この株の好み：適温 '+def.temp[0]+'〜'+def.temp[1]+'℃／湿度 '+def.hum[0]+'〜'+def.hum[1]+'%（今は '+cxTemp()+'℃／'+cxHum()+'%）</p>';
       var info=cxPriceInfo(pot);
       if(info){
@@ -842,6 +871,14 @@
       var green = happy>0.45 ? '#4c9a44' : '#7a8a63', green2 = happy>0.45 ? '#6fbf5a' : '#93a37e';
       if(st===0){ var sc0=pot.dormant?'#8a8a7a':'#6b543a'; cxRect(cx-8,baseY-4,4,3,sc0); cxRect(cx+3,baseY-4,4,3,pot.dormant?'#7c7c6e':'#5d4832'); cxRect(cx-1,baseY-5,3,3,pot.dormant?'#94947f':'#77603f'); if(pot.dormant){ cxCtx.fillStyle='rgba(60,60,55,.6)'; cxCtx.font='9px sans-serif'; cxCtx.textAlign='center'; cxCtx.fillText('ねむり', cx, baseY-10); } return; }
       if(st===1){ cxRect(cx-1,baseY-14,3,12,'#5f8f3e'); cxRect(cx-8,baseY-18,7,4,green2); cxRect(cx+2,baseY-18,7,4,green); return; }
+      if(pot.dead){
+        cxRect(cx-1,baseY-16,3,14,'#6e5a41');
+        cxRect(cx-9,baseY-8,8,3,'#7d6748'); cxRect(cx+2,baseY-6,8,3,'#77603f');
+        cxRect(cx-6,baseY-20,5,3,'#8a7350'); cxRect(cx+3,baseY-19,5,3,'#7d6748');
+        cxRect(cx-12,baseY-2,4,2,'#6e5a41'); cxRect(cx+9,baseY-2,4,2,'#6e5a41');
+        return;
+      }
+      if((pot.rot||0)>40){ green='#8f8148'; green2='#a5915a'; }
       var sc = (st===2 ? 0.45 : (st===3 ? 0.72 : 1)) * (st>=2 ? (pot.sizeVar||1) : 1);
       var vw = [1, 0.9, 1.1][pot.variant||0];
       if(def.form==='agave'){
@@ -923,7 +960,13 @@
         if(pd.dot){ cxCtx.fillStyle=pc.rim; [[-14,14],[0,18],[14,14],[-7,26],[8,26]].forEach(function(dxy){ cxCtx.fillRect(cxp+dxy[0]-2,potY+dxy[1],4,4); }); }
         if(pd.crown){ cxCtx.fillStyle=pc.rim; for(var cw=-18;cw<=18;cw+=12){ cxCtx.beginPath(); cxCtx.moveTo(cxp+cw-4,potY); cxCtx.lineTo(cxp+cw,potY-6); cxCtx.lineTo(cxp+cw+4,potY); cxCtx.closePath(); cxCtx.fill(); } }
         cxRect(cxp-24,potY+1,48,4,'#4a3826');
-        if(pot){ drawCxPlant(cxp, potY+2, pot, t, i); }
+        if(pot){ drawCxPlant(cxp, potY+2, pot, t, i);
+          if((pot.rot||0)>40 && !pot.dead){ cxRect(cxp-14,potY+2,28,3,'rgba(60,45,25,.55)'); }
+          if((pot.burn||0)>25 && pot.stage>=2 && !pot.dead){
+            var brng=rng(i*31+7), topY2=potY-(pot.stage>=4?64:40)*(pot.sizeVar||1);
+            for(var bs=0;bs<4;bs++){ var bx=cxp-14+brng()*28, by=topY2+brng()*14; cxRect(bx,by,4,3,'#e8ddc0'); cxRect(bx+1,by+1,2,2,'#8a5a33'); }
+          }
+        }
         else { cxCtx.fillStyle='rgba(30,40,25,.45)'; cxCtx.font='11px sans-serif'; cxCtx.textAlign='center'; cxCtx.fillText('空きポット', cxp, potY+24); }
         /* name plate */
         if(pot){ cxRect(cxp-24,potBase-16,48,11, s.selectedPot===i?'rgba(255,217,74,.95)':'rgba(251,253,244,.85)'); cxCtx.fillStyle='#33402c'; cxCtx.font='9px sans-serif'; cxCtx.textAlign='center'; cxCtx.fillText(CX[pot.id].name.slice(0,7), cxp, potBase-7); }
@@ -1057,7 +1100,7 @@
       });
       Object.keys(state.matured||{}).forEach(function(id){ state.fusa[id]=true; });
     })();
-    (function migrateCaudex(){ if(!state.caudex) state.caudex=freshCaudex(); if(!state.caudex.pots) state.caudex.pots=freshCaudex().pots; if(!state.caudex.unlocked) state.caudex.unlocked={gra:true,ade:true}; if(!state.caudex.seeds) state.caudex.seeds={gra:10,ade:10}; if(state.caudex.money===undefined) state.caudex.money=0; if(state.caudex.selectedPot===undefined) state.caudex.selectedPot=-1; if(!state.caudex.potSlots) state.caudex.potSlots=6; if(!state.caudex.potStock) state.caudex.potStock={}; if(!state.caudex.stats) state.caudex.stats={ germinated:0, matured:0, sold:0, pollinated:0, displayed:0 }; if(!state.caudex.cxStorySeen) state.caudex.cxStorySeen={}; while(state.caudex.pots.length<state.caudex.potSlots) state.caudex.pots.push(null); if(!state.room) state.room={ items:[], selectedUid:0, nextUid:1 }; state.caudex.pots.forEach(function(pt){ if(pt){ if(pt.sizeVar===undefined) pt.sizeVar=1; if(pt.formQ===undefined) pt.formQ=1; if(pt.variant===undefined) pt.variant=0; } }); })();
+    (function migrateCaudex(){ if(!state.caudex) state.caudex=freshCaudex(); if(!state.caudex.pots) state.caudex.pots=freshCaudex().pots; if(!state.caudex.unlocked) state.caudex.unlocked={gra:true,ade:true}; if(!state.caudex.seeds) state.caudex.seeds={gra:10,ade:10}; if(state.caudex.money===undefined) state.caudex.money=0; if(state.caudex.selectedPot===undefined) state.caudex.selectedPot=-1; if(!state.caudex.potSlots) state.caudex.potSlots=6; if(!state.caudex.potStock) state.caudex.potStock={}; if(!state.caudex.stats) state.caudex.stats={ germinated:0, matured:0, sold:0, pollinated:0, displayed:0 }; if(!state.caudex.cxStorySeen) state.caudex.cxStorySeen={}; while(state.caudex.pots.length<state.caudex.potSlots) state.caudex.pots.push(null); if(!state.room) state.room={ items:[], selectedUid:0, nextUid:1 }; state.caudex.pots.forEach(function(pt){ if(pt){ if(pt.sizeVar===undefined) pt.sizeVar=1; if(pt.formQ===undefined) pt.formQ=1; if(pt.variant===undefined) pt.variant=0; if(pt.rot===undefined) pt.rot=0; if(pt.burn===undefined) pt.burn=0; if(pt.rotTimer===undefined) pt.rotTimer=0; if(pt.dead===undefined) pt.dead=false; } }); })();
 
     /* ================= helpers ================= */
     function $(id){ return document.getElementById(id); }
