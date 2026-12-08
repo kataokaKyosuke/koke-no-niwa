@@ -879,46 +879,101 @@
         return;
       }
       if((pot.rot||0)>40){ green='#8f8148'; green2='#a5915a'; }
+      var fq = pot.formQ||1;
       var sc = (st===2 ? 0.45 : (st===3 ? 0.72 : 1)) * (st>=2 ? (pot.sizeVar||1) : 1);
       var vw = [1, 0.9, 1.1][pot.variant||0];
+      /* form quality: low form leans and grows uneven; high form is symmetric and tight */
+      var lean = Math.round((pot.variant-1) * Math.max(0, 1.12-fq) * 16);
+      var jit = fq>=1.1 ? 0.07 : (fq>=0.9 ? 0.18 : 0.38);
+      var jr = rng(i*97+13);
+      function jlen(base){ return base * (1 + (jr()-0.5)*2*jit); }
+      var pcx = cx + lean;
       if(def.form==='agave'){
-        var n = (st===2?5:(st===3?7:9)) + ((pot.variant||0)===1?1:0), L=(st===2?20:(st===3?30:40))*vw;
-        for(var k=0;k<n;k++){
-          var a = -Math.PI/2 + (k-(n-1)/2)*0.34;
-          cxLeaf(cx, baseY-2, L*sc*(1-Math.abs(k-(n-1)/2)*0.09), a, k%2? def.leaf : green);
-          cxCtx.strokeStyle=def.edge; cxCtx.lineWidth=1;
+        /* per-species agave styles */
+        var AS = {
+          tit:{ len:40, w:6.5, teeth:2, spread:0.30, layers:2, spine:7 },
+          ote:{ len:44, w:5.5, teeth:2, spread:0.38, layers:2, spine:8 },
+          par:{ len:42, w:6.0, teeth:1, spread:0.30, layers:2, spine:10 },
+          hor:{ len:38, w:5.5, teeth:3, spread:0.34, layers:2, spine:6 },
+          isi:{ len:30, w:6.0, teeth:1, spread:0.30, layers:2, spine:5, margin:true },
+          sas:{ len:30, w:7.0, teeth:0, spread:0.26, layers:3, spine:4, keel:true }
+        }[def.id] || { len:38, w:6, teeth:1, spread:0.32, layers:2, spine:6 };
+        var tight = fq>=1.1 ? 0.92 : 1;
+        for(var layer=0; layer<AS.layers; layer++){
+          if(st===2 && layer>0) break;
+          if(st===3 && layer>1) break;
+          var n = (st===2?5:(st===3?7:9)) + ((pot.variant||0)===1?1:0) - layer*2;
+          var L = (st===2?20:(st===3?30:AS.len)) * (1-layer*0.32) * tight;
+          var lcx = pcx + (layer===1? lean : 0);
+          for(var k=0;k<n;k++){
+            var a = -Math.PI/2 + (k-(n-1)/2)*AS.spread + (layer%2? AS.spread/2 : 0) + (jr()-0.5)*jit*0.5;
+            var leafLen = jlen(L*sc*(1-Math.abs(k-(n-1)/2)*0.09));
+            var wdt = AS.w * (fq>=1.1?1.15:1);
+            /* leaf body with per-species width */
+            var x2=lcx+Math.cos(a)*leafLen, y2=(baseY-2)+Math.sin(a)*leafLen;
+            var mx=lcx+Math.cos(a)*leafLen*0.5, my=(baseY-2)+Math.sin(a)*leafLen*0.5, px2=Math.cos(a+Math.PI/2)*wdt, py2=Math.sin(a+Math.PI/2)*wdt;
+            cxCtx.fillStyle = (k%2? def.leaf : green);
+            cxCtx.beginPath(); cxCtx.moveTo(lcx,baseY-2); cxCtx.lineTo(mx+px2,my+py2); cxCtx.lineTo(x2,y2); cxCtx.lineTo(mx-px2,my-py2); cxCtx.closePath(); cxCtx.fill();
+            /* teeth along the edges */
+            if(AS.teeth>0){
+              cxCtx.fillStyle=def.edge;
+              var tn = AS.teeth===3?5:(AS.teeth===2?3:2);
+              for(var tt=1; tt<=tn; tt++){
+                var f=tt/(tn+1), ex=lcx+Math.cos(a)*leafLen*f, ey=(baseY-2)+Math.sin(a)*leafLen*f;
+                var off=wdt*0.8, ox=Math.cos(a+Math.PI/2)*off, oy=Math.sin(a+Math.PI/2)*off;
+                cxCtx.fillRect(ex+ox-1,ey+oy-1,2,2); cxCtx.fillRect(ex-ox-1,ey-oy-1,2,2);
+              }
+            }
+            if(AS.margin){ cxCtx.strokeStyle=def.edge; cxCtx.lineWidth=1; cxCtx.beginPath(); cxCtx.moveTo(lcx,baseY-2); cxCtx.lineTo(x2,y2); cxCtx.stroke(); }
+            if(AS.keel){ cxCtx.fillStyle='rgba(240,244,230,.75)'; cxCtx.fillRect(x2-1,y2-1,2,2); cxCtx.fillRect(mx-1,my-1,2,2); }
+            /* terminal spine */
+            cxCtx.fillStyle=def.edge; cxCtx.fillRect(x2-1,y2-1,2,2);
+            var sx3=x2+Math.cos(a)*AS.spine*sc, sy3=y2+Math.sin(a)*AS.spine*sc;
+            cxCtx.strokeStyle=def.edge; cxCtx.lineWidth=1; cxCtx.beginPath(); cxCtx.moveTo(x2,y2); cxCtx.lineTo(sx3,sy3); cxCtx.stroke();
+          }
         }
-        if(st>=3){ cxRect(cx-2,baseY-8,4,4,def.edge); }
+        if(st>=3){ cxRect(pcx-2,baseY-8,4,4,def.edge); }
         return;
       }
       if(def.form==='adenium' || def.form==='pachypus'){
-        var tw = (def.form==='adenium'? 16:10)*vw, th=26*sc;
-        cxRect(cx-tw/2, baseY-th, tw, th, def.form==='adenium' ? '#c2a184' : '#a08b62');
-        cxRect(cx-tw/2+2, baseY-th, 4, th, 'rgba(255,255,255,.25)');
-        cxRect(cx-10*sc, baseY-th-8*sc, 5, 10*sc, def.form==='adenium' ? '#b28f6e' : '#97835c');
-        cxRect(cx+5*sc, baseY-th-10*sc, 5, 12*sc, def.form==='adenium' ? '#b28f6e' : '#97835c');
-        for(var j=0;j<5;j++){ var lx=cx-12+j*6, ly=baseY-th-12*sc+((j%2)*3); cxRect(lx,ly,5,4,j%2?green:green2); }
-        if(def.form==='adenium' && st===4){ cxRect(cx-9,baseY-th-16,4,4,'#e87a9a'); cxRect(cx+6,baseY-th-18,4,4,'#e87a9a'); cxRect(cx,baseY-th-20,4,4,'#f2a0b8'); }
-        if(def.form==='pachypus' && st>=3){ for(var v=0;v<4;v++){ cxRect(cx+8+v*4, baseY-th-14-v*3, 4,4, v%2?green:green2); } }
+        var leggy = fq<0.9 ? 0.8 : 1;
+        var tw = (def.form==='adenium'? 16:10)*vw*leggy, th=26*sc*(fq<0.9?1.15:1);
+        cxRect(pcx-tw/2, baseY-th, tw, th, def.form==='adenium' ? '#c2a184' : '#a08b62');
+        cxRect(pcx-tw/2+2, baseY-th, 4, th, 'rgba(255,255,255,.25)');
+        cxRect(pcx-10*sc, baseY-th-8*sc, 5, 10*sc, def.form==='adenium' ? '#b28f6e' : '#97835c');
+        cxRect(pcx+5*sc, baseY-th-10*sc, 5, 12*sc, def.form==='adenium' ? '#b28f6e' : '#97835c');
+        for(var j=0;j<5;j++){ var lx=pcx-12+j*6, ly=baseY-th-12*sc+((j%2)*3); cxRect(lx,ly,5,4,j%2?green:green2); }
+        if(def.form==='adenium' && st===4){
+          var fl = fq>=1.2?5:(fq>=1.0?3:2);
+          for(var fi=0;fi<fl;fi++){ cxRect(pcx-12+fi*6, baseY-th-16-((fi%2)*3), 4,4, fi%2?'#e87a9a':'#f2a0b8'); }
+        }
+        if(def.form==='pachypus' && st>=3){ for(var v=0;v<5;v++){ cxRect(pcx+8+v*4, baseY-th-14-v*3, 4,4, v%2?green:green2); cxRect(pcx+10+v*4, baseY-th-11-v*3, 3,3, v%2?green2:green); } }
         return;
       }
-      /* pachypodium forms */
-      var rowsDef = { round:[30,38,40,34,22], tall:[20,25,26,20,13], flat:[42,44,34], dome:[32,39,37,27] }[def.shape||'round'];
-      var rh = def.shape==='flat' ? 7 : 9, totalH = rowsDef.length*rh*sc;
+      /* pachypodium forms: species-specific silhouettes */
+      var rowsDef = { round:[30,38,40,34,22], tall:[19,24,26,21,14], flat:[42,44,34], dome:[32,39,37,27] }[def.shape||'round'];
+      var rh = def.shape==='flat' ? 7 : (def.shape==='tall' ? 10 : 9), totalH = rowsDef.length*rh*sc;
       for(var r=0;r<rowsDef.length;r++){
         var w=rowsDef[r]*sc*vw, y=baseY-(r+1)*rh*sc;
-        cxRect(cx-w/2, y, w, rh*sc, r%2? '#b3ac93' : '#bcb59c');
-        cxRect(cx-w/2, y, 3, rh*sc, 'rgba(255,255,255,.28)');
-        cxRect(cx-w/2-1, y+2, 2,2,'#efe9d6'); cxRect(cx+w/2-1, y+2, 2,2,'#efe9d6');
+        cxRect(pcx-w/2, y, w, rh*sc, r%2? '#b3ac93' : '#bcb59c');
+        cxRect(pcx-w/2, y, 3, rh*sc, 'rgba(255,255,255,.28)');
+        cxRect(pcx-w/2-1, y+2, 2,2,'#efe9d6'); cxRect(pcx+w/2-1, y+2, 2,2,'#efe9d6');
       }
       var topY = baseY-totalH;
-      var branches = def.shape==='flat'?3:(def.shape==='dome'?4:3);
-      for(var b=0;b<branches;b++){
-        var bx = cx + (b-(branches-1)/2)*10*sc;
-        cxRect(bx-2, topY-7*sc, 4, 8*sc, '#a8a184');
-        for(var lf=0;lf<4;lf++){ cxRect(bx-7+lf*4, topY-12*sc+((lf%2)*2), 5,3, lf%2?green:green2); }
+      if(def.shape==='flat'){
+        /* brevicaule: leaf rosette flat on the disc + scattered yellow flowers */
+        for(var lf2=0;lf2<7;lf2++){ var fx=pcx-16+lf2*5.5; cxRect(fx, topY-5-((lf2%2)*2), 5,3, lf2%2?green:green2); }
+        if(st===4){ for(var fl2=0;fl2<(fq>=1.1?4:2);fl2++){ cxRect(pcx-12+fl2*8, topY-10, 4,4,'#e8c85a'); } }
+        return;
       }
-      if(st===4 && def.shape!=='flat'){ cxRect(cx-2, topY-18*sc, 4,4,'#e8c85a'); }
+      var branches = def.shape==='dome'? (fq>=1.0?6:4) : 3;
+      for(var b=0;b<branches;b++){
+        var bx = pcx + (b-(branches-1)/2)*10*sc;
+        var bh = jlen(8*sc);
+        cxRect(bx-2, topY-bh, 4, bh+1, '#a8a184');
+        for(var lf=0;lf<4;lf++){ cxRect(bx-7+lf*4, topY-bh-4*sc+((lf%2)*2), 5,3, lf%2?green:green2); }
+      }
+      if(st===4){ var nf = def.shape==='dome' ? (fq>=1.1?4:2) : 1; for(var fl3=0;fl3<nf;fl3++){ cxRect(pcx-6+fl3*6, topY-16*sc, 4,4,'#e8c85a'); } }
     }
     function drawCxHouse(){
       if(!state || !state.caudex) return;
