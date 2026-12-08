@@ -2244,7 +2244,7 @@
         rr(cxp-15,baseY+1,30,3,'#4a3826');
         drawCxPlant(cxp, baseY+1, { id:it.sp, stage:4, happy:0.95, sizeVar:it.sizeVar, formQ:it.formQ, variant:it.variant, dormant:false }, frame, idx);
         if(state.room.selectedUid===it.uid){
-          roomCtx.strokeStyle='#ffd94a'; roomCtx.lineWidth=3; roomCtx.strokeRect(col*74+4, 128+row*46, 66, 128);
+          roomCtx.strokeStyle='#ffd94a'; roomCtx.lineWidth=3; roomCtx.strokeRect(col*74+4, 124+row*46, 66, 112);
         }
       });
       cxCtx=savedCtx;
@@ -2304,7 +2304,7 @@
     $('roomGarden').addEventListener('click', function(ev){
       var rect=$('roomGarden').getBoundingClientRect();
       var px=(ev.clientX-rect.left)/rect.width*448, py=(ev.clientY-rect.top)/rect.height*280;
-      var col=Math.floor(px/74), row=py<174?0:1;
+      var col=Math.floor(px/74), row=py<235?0:1;
       if(col<0||col>5) return;
       var cell=row*6+col;
       var hit=state.room.items.filter(function(it){ return it.cell===cell; })[0];
