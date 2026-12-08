@@ -130,6 +130,15 @@
       .card .unlock:disabled{ opacity:.45; cursor:not-allowed; }
       .card .stock{ font-size:11.5px; color:var(--ink-soft); }
 
+      /* ---------- caudex house ---------- */
+      .pots{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+      .pot{ border:2px solid var(--line); border-radius:var(--radius); background:var(--panel2); padding:10px 6px; text-align:center; cursor:pointer; font-family:inherit; color:var(--ink); min-height:104px; }
+      .pot .soil{ font-size:30px; line-height:1.15; display:block; }
+      .pot .pn{ font-size:12px; font-weight:700; display:block; margin-top:4px; }
+      .pot .ps{ font-size:11px; color:var(--ink-soft); display:block; }
+      .envstat{ font-size:13px; }
+      .envstat b{ font-size:16px; }
+
       /* ---------- zukan ---------- */
       .zukan-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:8px; }
       .zentry{ display:flex; gap:10px; border:2px solid var(--line); border-radius:var(--radius); background:var(--panel2); padding:10px; }
@@ -251,6 +260,42 @@
         <div class="cards" id="decoCards"></div>
       </section>
 
+      <!-- caudex house -->
+      <section class="panel" aria-label="実生ハウス">
+        <h2 class="px">実生ハウス（塊根植物）</h2>
+        <p class="sub">苔とは別の環境です。塊根植物は種から育てます。温度・湿度・ライトを合わせると早く育ち、合わないとゆっくりになりますが、枯れることはありません。種は鮮度が命。まいたら温かく見守りましょう。</p>
+        <div class="row">
+          <div class="stat envstat"><span class="lbl">ハウスの温度</span><b class="px" id="cxTemp">24℃</b></div>
+          <div class="stat envstat grow"><span class="lbl">ハウスの湿度</span><div class="meter"><i id="cxHumMeter"></i></div><b class="px" id="cxHum" style="font-size:14px">70%</b></div>
+        </div>
+        <div class="row">
+          <span class="grouplabel">ヒーター（底面）</span>
+          <div class="seg" role="group" aria-label="ヒーター" id="cxHeaterSeg">
+            <button data-v="0" aria-pressed="false">OFF（室温）</button>
+            <button data-v="1" aria-pressed="true">弱・約24℃</button>
+            <button data-v="2" aria-pressed="false">強・約28℃</button>
+          </div>
+        </div>
+        <div class="row">
+          <span class="grouplabel">ライト</span>
+          <div class="seg" role="group" aria-label="ライト" id="cxLightSeg">
+            <button data-v="0" aria-pressed="false">消灯</button>
+            <button data-v="1" aria-pressed="true">ふつう</button>
+            <button data-v="2" aria-pressed="false">強め</button>
+          </div>
+        </div>
+        <div class="row">
+          <span class="grouplabel">湿度の管理</span>
+          <button class="toolbtn" id="cxKoshiBtn" aria-pressed="true">腰水 ON</button>
+          <button class="toolbtn" id="cxVentBtn" aria-pressed="false">換気する</button>
+          <button class="toolbtn" id="cxMistBtn">霧吹き（ハウス）</button>
+        </div>
+        <div class="row"><span class="grouplabel">種を選んで、空のポットをタップすると種まきできます</span></div>
+        <div class="cards" id="seedCards"></div>
+        <div class="row" style="margin-top:12px"><span class="grouplabel">ポット（6鉢）</span></div>
+        <div class="pots" id="cxPots"></div>
+      </section>
+
       <!-- zukan -->
       <section class="panel" id="zukanPanel" hidden aria-label="苔図鑑">
         <h2 class="px">苔図鑑</h2>
@@ -292,6 +337,7 @@
           <li><b>水やり：</b>「霧吹き」はタップした場所を湿らせ、「雨」は庭全体を湿らせます。湿り気は時間で少しずつ乾きます。</li>
           <li><b>日光：</b>「日なた／木漏れ日／日陰」を切り替えられます。苔ごとの好みは図鑑で確認できます。</li>
           <li><b>しずく：</b>元気に育った苔にたまる水色のしずくをタップで集めると、新しい苔や飾りと交換できます。</li>
+          <li><b>実生ハウス：</b>塊根植物を種から育てる、苔とは別の環境です。ヒーターで温度、腰水・霧吹き・換気で湿度、ライトの強さを管理します。好みに合うと早く育ち、合わなくても枯れません。</li>
           <li><b>ものがたり：</b>祖母のノートと、庭に住むカエル「うるおい」のお話です。苔を育てていくと、少しずつ新しい章が開きます。読んだお話は「思い出」からいつでも読み返せます。急ぐ必要はありません。</li>
         </ul>
         <p>枯れたり失敗したりはしません。眺めているだけでも大丈夫です。</p>
@@ -337,6 +383,111 @@
       { id:'lantern',name:'石灯籠',  cost:45, desc:'庭の主役になる灯籠。' }
     ];
     var DECO = {}; DECOS.forEach(function(d){ DECO[d.id]=d; });
+
+    /* ================= caudex data ================= */
+    var CX_STAGES = ['種','発芽','双葉','幼苗','塊根ぷっくり'];
+    var CX_VISUAL = ['🟤','🌱','🌿','🪴','🌳'];
+    var CAUDEX = [
+      { id:'gra', name:'グラキリス', sci:'Pachypodium gracilius', cost:0, temp:[24,30], hum:[55,85], light:[1,2], rate:1.0,
+        desc:'丸い塊根が魅力。温かさと光が好き。', zukan:'種の鮮度で発芽が大きく変わります。腰水＋底面ヒーター約27℃、明るいライト下が実生の定番です。' },
+      { id:'ade', name:'アデニウム・アラビカム', sci:'Adenium arabicum', cost:15, temp:[25,32], hum:[45,75], light:[1,2], rate:1.35,
+        desc:'発芽が早くて育てやすい入門種。', zukan:'塊根入門の代表格。温かい時期は発芽も成長も早く、ぷっくりした幹が早く楽しめます。' },
+      { id:'pach', name:'パキプス', sci:'Operculicarya pachypus', cost:30, temp:[24,30], hum:[55,85], light:[1,2], rate:0.55,
+        desc:'実生の上級者向け。ゆっくり育つ。', zukan:'「実生界のラスボス」とも言われる難物。種の殻（キャップ）外しが話題になりますが、焦らず温かく見守るのがコツです。' }
+    ];
+    var CX = {}; CAUDEX.forEach(function(d){ CX[d.id]=d; });
+    function freshCaudex(){
+      return { heater:1, light:1, koshi:true, vent:false, mistBoost:0,
+        unlocked:{ gra:true, ade:true }, selectedSeed:'gra',
+        pots:[null,null,null,null,null,null], maturedCx:{} };
+    }
+    function cxTemp(){ var s=state.caudex; return 20 + s.heater*4 + (s.light===2?1:0); }
+    function cxHum(){ var s=state.caudex; var h=45 + (s.koshi?25:0) - (s.vent?18:0) + (s.mistBoost||0); return Math.max(25, Math.min(97, Math.round(h))); }
+    function cxScore(def){
+      var s=state.caudex, tp=cxTemp(), hm=cxHum();
+      var ts = (tp>=def.temp[0]&&tp<=def.temp[1]) ? 1 : Math.max(0.15, 1-Math.min(Math.abs(tp-def.temp[0]),Math.abs(tp-def.temp[1]))/9);
+      var hs = (hm>=def.hum[0]&&hm<=def.hum[1]) ? 1 : Math.max(0.15, 1-Math.min(Math.abs(hm-def.hum[0]),Math.abs(hm-def.hum[1]))/38);
+      var ls = def.light.indexOf(s.light)>=0 ? 1 : 0.3;
+      return (ts*0.4 + hs*0.35 + ls*0.25) * def.rate;
+    }
+    function growCaudex(){
+      if(!state.caudex) return;
+      var s=state.caudex;
+      if(s.mistBoost>0) s.mistBoost=Math.max(0,s.mistBoost-2);
+      s.pots.forEach(function(pot){
+        if(!pot) return;
+        var def=CX[pot.id], score=cxScore(def);
+        pot.happy += (score - pot.happy)*0.25;
+        if(pot.stage<4){
+          pot.growth += score*3.0;
+          if(pot.growth>=100){
+            pot.growth=0; pot.stage++;
+            if(pot.stage>=4 && !s.maturedCx[pot.id]){
+              s.maturedCx[pot.id]=true; state.drops+=3;
+              toast(def.name+'の塊根がぷっくり育ちました！ ごほうびのしずく +3'); playChime();
+            } else toast(def.name+'が「'+CX_STAGES[pot.stage]+'」になりました。');
+          }
+        }
+      });
+      renderCaudex();
+    }
+    function buildSeedCards(){
+      var wrap=$('seedCards'); if(!wrap) return; wrap.innerHTML='';
+      CAUDEX.forEach(function(def){
+        var un=!!state.caudex.unlocked[def.id];
+        var card=document.createElement('button'); card.type='button'; card.className='card'+(un?'':' locked');
+        card.setAttribute('aria-pressed', state.caudex.selectedSeed===def.id && un ? 'true':'false');
+        var html='<span class="nm">'+def.name+'</span><span class="ds">'+def.sci+'</span><span class="ds">'+def.desc+'</span><span class="ds">適温 '+def.temp[0]+'〜'+def.temp[1]+'℃／湿度 '+def.hum[0]+'〜'+def.hum[1]+'%</span>';
+        if(un) html+='<span class="cost">選択中はポットをタップ</span>';
+        else html+='<span class="cost">しずく '+def.cost+'</span><span class="unlock" data-unlock="'+def.id+'">しずくで種を手に入れる</span>';
+        card.innerHTML=html;
+        card.addEventListener('click', function(ev){
+          var u=ev.target.closest('[data-unlock]');
+          if(u){
+            if(state.drops>=def.cost){ state.drops-=def.cost; state.caudex.unlocked[def.id]=true; toast(def.name+'の種を手に入れました。鮮度が命、早めにまきましょう。'); }
+            else { toast('しずくが足りません。'); return; }
+          } else if(state.caudex.unlocked[def.id]){ state.caudex.selectedSeed=def.id; }
+          buildSeedCards(); updateHUD(); save();
+        });
+        wrap.appendChild(card);
+      });
+    }
+    function renderCaudex(){
+      if(!state.caudex) return;
+      var s=state.caudex;
+      if($('cxTemp')) $('cxTemp').textContent=cxTemp()+'℃';
+      if($('cxHum')){ $('cxHum').textContent=cxHum()+'%'; $('cxHumMeter').style.width=cxHum()+'%'; }
+      document.querySelectorAll('#cxHeaterSeg button').forEach(function(b){ b.setAttribute('aria-pressed', (+b.dataset.v===s.heater)?'true':'false'); });
+      document.querySelectorAll('#cxLightSeg button').forEach(function(b){ b.setAttribute('aria-pressed', (+b.dataset.v===s.light)?'true':'false'); });
+      if($('cxKoshiBtn')) $('cxKoshiBtn').setAttribute('aria-pressed', s.koshi?'true':'false');
+      if($('cxKoshiBtn')) $('cxKoshiBtn').textContent='腰水 '+(s.koshi?'ON':'OFF');
+      if($('cxVentBtn')) $('cxVentBtn').setAttribute('aria-pressed', s.vent?'true':'false');
+      var wrap=$('cxPots'); if(!wrap) return; wrap.innerHTML='';
+      s.pots.forEach(function(pot,i){
+        var b=document.createElement('button'); b.type='button'; b.className='pot';
+        if(!pot){ b.innerHTML='<span class="soil">🪹</span><span class="pn">空のポット</span><span class="ps">タップで種まき</span>'; }
+        else{
+          var def=CX[pot.id];
+          b.innerHTML='<span class="soil" style="font-size:'+(22+pot.stage*5)+'px">'+CX_VISUAL[pot.stage]+'</span><span class="pn">'+def.name+'</span><span class="ps">'+CX_STAGES[pot.stage]+'・元気度 '+Math.round(pot.happy*100)+'%</span>';
+        }
+        b.addEventListener('click', function(){
+          if(!s.pots[i]){
+            var def=CX[s.selectedSeed];
+            if(!s.unlocked[s.selectedSeed]){ toast('その種はまだ手に入れていません。'); return; }
+            s.pots[i]={ id:s.selectedSeed, stage:0, growth:0, happy:0.7 };
+            toast(def.name+'の種をまきました。温度 '+cxTemp()+'℃・湿度 '+cxHum()+'%。鮮度が命、温かく見守りましょう。'); playBlip(440,660);
+          } else {
+            var d2=CX[s.pots[i].id], p2=s.pots[i];
+            var msg=d2.name+'（'+CX_STAGES[p2.stage]+'）・元気度 '+Math.round(p2.happy*100)+'%';
+            if(p2.happy<0.45) msg+='。適温 '+d2.temp[0]+'〜'+d2.temp[1]+'℃／湿度 '+d2.hum[0]+'〜'+d2.hum[1]+'% に近づけると喜びます。';
+            toast(msg);
+          }
+          renderCaudex(); save();
+        });
+        wrap.appendChild(b);
+      });
+    }
+
 
     /* ================= story data ================= */
     /* Lines: {who, text, note} — note lines render as grandma's notebook / letter. */
@@ -413,7 +564,7 @@
         unlocked:{ hai:true, suna:true },
         stock:{}, matured:{},
         storySeen:{}, fusa:{},
-        selected:{ kind:'moss', id:'hai' },
+        selected:{ kind:'moss', id:'hai' }, caudex: freshCaudex(),
         cells:cells
       };
     }
@@ -440,6 +591,7 @@
       });
       Object.keys(state.matured||{}).forEach(function(id){ state.fusa[id]=true; });
     })();
+    (function migrateCaudex(){ if(!state.caudex) state.caudex=freshCaudex(); if(!state.caudex.pots) state.caudex.pots=freshCaudex().pots; if(!state.caudex.unlocked) state.caudex.unlocked={gra:true,ade:true}; })();
 
     /* ================= helpers ================= */
     function $(id){ return document.getElementById(id); }
@@ -639,6 +791,7 @@
           }
         }
       });
+      growCaudex();
       if(raining>0) raining--;
       updateHUD();
       updateStoryPanel();
@@ -1438,6 +1591,13 @@
       });
     }, 1500);
 
+    /* ================= caudex controls ================= */
+    document.querySelectorAll('#cxHeaterSeg button').forEach(function(b){ b.addEventListener('click', function(){ state.caudex.heater=+b.dataset.v; toast('ヒーターを切り替えました。ハウスは約'+cxTemp()+'℃です。'); renderCaudex(); save(); }); });
+    document.querySelectorAll('#cxLightSeg button').forEach(function(b){ b.addEventListener('click', function(){ state.caudex.light=+b.dataset.v; toast('ライトを切り替えました。'); renderCaudex(); save(); }); });
+    $('cxKoshiBtn').addEventListener('click', function(){ state.caudex.koshi=!state.caudex.koshi; toast(state.caudex.koshi?'腰水を始めました。湿度が上がります。':'腰水を止めました。'); renderCaudex(); save(); });
+    $('cxVentBtn').addEventListener('click', function(){ state.caudex.vent=!state.caudex.vent; toast(state.caudex.vent?'換気中です。湿度が下がり、蒸れを防ぎます。':'換気を止めました。'); renderCaudex(); save(); });
+    $('cxMistBtn').addEventListener('click', function(){ state.caudex.mistBoost=Math.min(20,(state.caudex.mistBoost||0)+14); toast('ハウスに霧吹きしました。しばらく湿度が上がります。'); renderCaudex(); save(); });
+
     /* ================= story UI ================= */
     $('storyClose').addEventListener('click', function(){
       $('storyOverlay').hidden=true; storyOpen=false; save();
@@ -1471,7 +1631,7 @@
       clearTimeout(resetTimer);
       try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
       state = freshState(); selectedTool=null; raining=0; eveningFrames=0;
-      syncLight(); buildMossCards(); buildDecoCards(); buildZukan(); updateHUD();
+      syncLight(); buildMossCards(); buildDecoCards(); buildZukan(); buildSeedCards(); renderCaudex(); updateHUD();
       buildMemoryList(); updateStoryPanel();
       $('helpOverlay').hidden=true;
       showStory('prologue');
@@ -1483,7 +1643,7 @@
     $('soundBtn').addEventListener('click', function(){ setSound(!state.sound); });
 
     /* ================= main loops ================= */
-    buildMossCards(); buildDecoCards(); buildZukan();
+    buildMossCards(); buildDecoCards(); buildZukan(); buildSeedCards(); renderCaudex();
     buildMemoryList(); updateStoryPanel();
     syncLight(); updateHUD();
     if(state.sound){ /* restore label only; audio starts on first tap */ $('soundBtn').textContent='サウンド ON'; $('soundBtn').setAttribute('aria-pressed','true'); }
