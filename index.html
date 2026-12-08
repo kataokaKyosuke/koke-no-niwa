@@ -803,7 +803,7 @@
           var def=CX[pot.id], act=b.dataset.act;
           if(act==='remove'){ s.pots[i]=null; toast('ポットを片付けました。'); }
           if(act==='display'){
-            var cell=roomFreeCell(); if(!cell){ toast('お部屋の置き場所がいっぱいです。'); return; }
+            var cell=roomFreeCell(); if(cell<0){ toast('お部屋の置き場所がいっぱいです。'); return; }
             state.room.items.push({ uid:state.room.nextUid++, sp:pot.id, cell:cell, sizeVar:pot.sizeVar||1, formQ:pot.formQ||1, variant:pot.variant||0, design:pot.design||'std', sizeCm:cxSizeCm(pot) });
             s.stats.displayed++; s.pots[i]=null; s.selectedPot=-1;
             toast(def.name+'をお部屋に飾りました。お部屋タブで配置を変えられます。'); playChime(); checkCxStorySoon();
