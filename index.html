@@ -281,8 +281,8 @@
       <div id="caudexScreen" hidden>
       <!-- caudex screen -->
       <div class="terrarium house">
-        <div class="glass house-glass">
-          <div class="pots" id="cxPots" aria-label="実生ハウスのポット。空のポットをタップして種まきできます"></div>
+        <div class="glass">
+          <canvas id="cxGarden" width="448" height="280" aria-label="実生ハウス。ポットをタップして種まきや様子見ができます"></canvas>
         </div>
         <div class="toast">種を選んで、空のポットをタップすると種まきできます。温かく、明るく、蒸らさないのがコツです。</div>
       </div>
@@ -319,7 +319,7 @@
 
       <section class="panel" aria-label="種を選ぶ">
         <h2 class="px">種をまく（塊根植物）</h2>
-        <p class="sub">種を選んで、上のハウスの空いているポットをタップすると種まきできます。成長は「種→発芽→双葉→幼苗→塊根ぷっくり」の5段階。環境が合わないとゆっくりになりますが、枯れることはありません。種は鮮度が命です。</p>
+        <p class="sub">種を選んで、上のハウスの空いているポットをタップすると種まきできます。成長は5段階（塊根は「塊根ぷっくり」、アガベは「ロゼット」まで）。パキポディウム各種とアガベ各種、全12種。環境が合わないとゆっくりになりますが、枯れることはありません。種は鮮度が命です。</p>
         <div class="cards" id="seedCards"></div>
       </section>
 
@@ -417,12 +417,30 @@
     var CX_STAGES = ['種','発芽','双葉','幼苗','塊根ぷっくり'];
     var CX_VISUAL = ['🟤','🌱','🌿','🪴','🌳'];
     var CAUDEX = [
-      { id:'gra', name:'グラキリス', sci:'Pachypodium gracilius', cost:0, temp:[24,30], hum:[55,85], light:[1,2], rate:1.0,
+      { id:'gra', name:'グラキリス', sci:'Pachypodium gracilius', cost:0, form:'pachy', shape:'round', temp:[24,30], hum:[55,85], light:[1,2], rate:1.0,
         desc:'丸い塊根が魅力。温かさと光が好き。', zukan:'種の鮮度で発芽が大きく変わります。腰水＋底面ヒーター約27℃、明るいライト下が実生の定番です。' },
-      { id:'ade', name:'アデニウム・アラビカム', sci:'Adenium arabicum', cost:15, temp:[25,32], hum:[45,75], light:[1,2], rate:1.35,
+      { id:'ade', name:'アデニウム・アラビカム', sci:'Adenium arabicum', cost:15, form:'adenium', temp:[25,32], hum:[45,75], light:[1,2], rate:1.35,
         desc:'発芽が早くて育てやすい入門種。', zukan:'塊根入門の代表格。温かい時期は発芽も成長も早く、ぷっくりした幹が早く楽しめます。' },
-      { id:'pach', name:'パキプス', sci:'Operculicarya pachypus', cost:30, temp:[24,30], hum:[55,85], light:[1,2], rate:0.55,
-        desc:'実生の上級者向け。ゆっくり育つ。', zukan:'「実生界のラスボス」とも言われる難物。種の殻（キャップ）外しが話題になりますが、焦らず温かく見守るのがコツです。' }
+      { id:'pach', name:'パキプス', sci:'Operculicarya pachypus', cost:30, form:'pachypus', temp:[24,30], hum:[55,85], light:[1,2], rate:0.55,
+        desc:'実生の上級者向け。ゆっくり育つ。', zukan:'「実生界のラスボス」とも言われる難物。種の殻（キャップ）外しが話題になりますが、焦らず温かく見守るのがコツです。' },
+      { id:'eni', name:'エニグマチカム', sci:'Pachypodium enigmaticum', cost:40, form:'pachy', shape:'tall', temp:[24,30], hum:[50,80], light:[1,2], rate:0.8,
+        desc:'2014年発表の新種。すらりと伸びる幹。', zukan:'比較的新しく記載されたパキポディウム。グラキリスよりすらっとした樹形になりやすく、実生家に人気です。' },
+      { id:'ebi', name:'恵比寿笑い', sci:'Pachypodium brevicaule', cost:45, form:'pachy', shape:'flat', temp:[21,28], hum:[45,75], light:[1,2], rate:0.5,
+        desc:'平たいドーム型。高山性で涼しめが好き。', zukan:'ブレビカウレ。標高の高い岩場の出身で、暑すぎるのは少し苦手。黄色い花と、地面に張り付くような平たい姿が特徴です。' },
+      { id:'dai', name:'恵比寿大黒', sci:'Pachypodium densicaule', cost:35, form:'pachy', shape:'dome', temp:[24,30], hum:[50,80], light:[1,2], rate:0.85,
+        desc:'デンシフローラム×恵比寿笑いの交配種。', zukan:'デンシカウレ。ぽっこりした幹に枝が多く出て、黄色い花も楽しめる人気の交配種です。' },
+      { id:'tit', name:'アガベ・チタノタ', sci:'Agave titanota', cost:25, form:'agave', leaf:'#8fa8a0', edge:'#5d4433', temp:[20,35], hum:[25,60], light:[1,2], rate:0.9,
+        desc:'太い鋸歯と青白い葉。強い光と乾燥が好き。', zukan:'アガベ人気の中心。実生は個体差が大きく、鋸歯の出方を見比べるのが楽しみです。水は控えめに、風と光をたっぷり。' },
+      { id:'ote', name:'アガベ・オテロイ', sci:'Agave oteroi', cost:30, form:'agave', leaf:'#7d9b76', edge:'#4a3527', temp:[20,35], hum:[25,60], light:[1,2], rate:0.85,
+        desc:'チタノタの近縁。ワイルドな鋸歯。', zukan:'かつてチタノタと混同されていた別種。実生でも力強い鋸歯が出やすく、乾燥と強光で締まって育ちます。' },
+      { id:'par', name:'アガベ・パリー', sci:'Agave parryi', cost:20, form:'agave', leaf:'#9db8c4', edge:'#3f3a35', temp:[15,32], hum:[25,65], light:[1,2], rate:0.8,
+        desc:'吉祥天。青い葉で寒さにも強い。', zukan:'灰青色の葉が美しい、寒さに強いアガベ。ハウスの中では少し涼しくても元気で、初心者にも育てやすい種類です。' },
+      { id:'hor', name:'アガベ・ホリダ', sci:'Agave horrida', cost:30, form:'agave', leaf:'#6f9a5e', edge:'#2f2a24', temp:[20,35], hum:[25,60], light:[1,2], rate:0.75,
+        desc:'鋭い鋸歯だらけの迫力派。強光が好き。', zukan:'葉全体を覆う鋭い鋸歯が特徴。強い光で徒長させずに育てるのがコツで、水やりは控えめに。' },
+      { id:'isi', name:'アガベ・イシスメンシス', sci:'Agave isthmensis', cost:22, form:'agave', leaf:'#7fae9d', edge:'#e8e4d2', temp:[20,33], hum:[30,65], light:[1,2], rate:0.9,
+        desc:'小型でまとまる。白い縁取りがきれい。', zukan:'コンパクトにまとまる小型種。青緑の葉と白い縁のコントラスト、ウォーターマークが楽しめます。' },
+      { id:'sas', name:'笹の雪', sci:'Agave victoriae-reginae', cost:38, form:'agave', leaf:'#4e7a4a', edge:'#eef0e2', temp:[20,33], hum:[25,60], light:[1,2], rate:0.6,
+        desc:'白い稜線の緊密なロゼット。成長はゆっくり。', zukan:'ビクトリア・レジーナエ。白い線が入った三角葉が幾何学的に重なる、気品のあるアガベ。成長はゆっくりです。' }
     ];
     var CX = {}; CAUDEX.forEach(function(d){ CX[d.id]=d; });
     function freshCaudex(){
@@ -432,6 +450,10 @@
     }
     function cxTemp(){ var s=state.caudex; return 20 + s.heater*4 + (s.light===2?1:0); }
     function cxHum(){ var s=state.caudex; var h=45 + (s.koshi?25:0) - (s.vent?18:0) + (s.mistBoost||0); return Math.max(25, Math.min(97, Math.round(h))); }
+    function cxStageName(pot){
+      if(pot && CX[pot.id] && CX[pot.id].form==='agave') return ['種','発芽','双葉','本葉','ロゼット'][pot.stage];
+      return CX_STAGES[pot.stage];
+    }
     function cxScore(def){
       var s=state.caudex, tp=cxTemp(), hm=cxHum();
       var ts = (tp>=def.temp[0]&&tp<=def.temp[1]) ? 1 : Math.max(0.15, 1-Math.min(Math.abs(tp-def.temp[0]),Math.abs(tp-def.temp[1]))/9);
@@ -453,8 +475,8 @@
             pot.growth=0; pot.stage++;
             if(pot.stage>=4 && !s.maturedCx[pot.id]){
               s.maturedCx[pot.id]=true; state.drops+=3;
-              toast(def.name+'の塊根がぷっくり育ちました！ ごほうびのしずく +3'); playChime();
-            } else toast(def.name+'が「'+CX_STAGES[pot.stage]+'」になりました。');
+              toast(def.form==='agave' ? def.name+'のロゼットが完成しました！ ごほうびのしずく +3' : def.name+'の塊根がぷっくり育ちました！ ごほうびのしずく +3'); playChime();
+            } else toast(def.name+'が「'+cxStageName(pot)+'」になりました。');
           }
         }
       });
@@ -488,36 +510,138 @@
       if($('cxHum')){ $('cxHum').textContent=cxHum()+'%'; $('cxHumMeter').style.width=cxHum()+'%'; }
       document.querySelectorAll('#cxHeaterSeg button').forEach(function(b){ b.setAttribute('aria-pressed', (+b.dataset.v===s.heater)?'true':'false'); });
       document.querySelectorAll('#cxLightSeg button').forEach(function(b){ b.setAttribute('aria-pressed', (+b.dataset.v===s.light)?'true':'false'); });
-      if($('cxKoshiBtn')) $('cxKoshiBtn').setAttribute('aria-pressed', s.koshi?'true':'false');
-      if($('cxKoshiBtn')) $('cxKoshiBtn').textContent='腰水 '+(s.koshi?'ON':'OFF');
+      if($('cxKoshiBtn')){ $('cxKoshiBtn').setAttribute('aria-pressed', s.koshi?'true':'false'); $('cxKoshiBtn').textContent='腰水 '+(s.koshi?'ON':'OFF'); }
       if($('cxVentBtn')) $('cxVentBtn').setAttribute('aria-pressed', s.vent?'true':'false');
-      var wrap=$('cxPots'); if(!wrap) return; wrap.innerHTML='';
-      s.pots.forEach(function(pot,i){
-        var b=document.createElement('button'); b.type='button'; b.className='pot';
-        if(!pot){ b.innerHTML='<span class="soil">🪹</span><span class="pn">空のポット</span><span class="ps">タップで種まき</span>'; }
-        else{
-          var def=CX[pot.id];
-          b.innerHTML='<span class="soil" style="font-size:'+(22+pot.stage*5)+'px">'+CX_VISUAL[pot.stage]+'</span><span class="pn">'+def.name+'</span><span class="ps">'+CX_STAGES[pot.stage]+'・元気度 '+Math.round(pot.happy*100)+'%</span>';
-        }
-        b.addEventListener('click', function(){
-          if(!s.pots[i]){
-            var def=CX[s.selectedSeed];
-            if(!s.unlocked[s.selectedSeed]){ toast('その種はまだ手に入れていません。'); return; }
-            s.pots[i]={ id:s.selectedSeed, stage:0, growth:0, happy:0.7 };
-            toast(def.name+'の種をまきました。温度 '+cxTemp()+'℃・湿度 '+cxHum()+'%。鮮度が命、温かく見守りましょう。'); playBlip(440,660);
-          } else {
-            var d2=CX[s.pots[i].id], p2=s.pots[i];
-            var msg=d2.name+'（'+CX_STAGES[p2.stage]+'）・元気度 '+Math.round(p2.happy*100)+'%';
-            if(p2.happy<0.45) msg+='。適温 '+d2.temp[0]+'〜'+d2.temp[1]+'℃／湿度 '+d2.hum[0]+'〜'+d2.hum[1]+'% に近づけると喜びます。';
-            toast(msg);
-          }
-          renderCaudex(); save();
-        });
-        wrap.appendChild(b);
-      });
+    }
+    function cxPotTap(i){
+      var s=state.caudex; if(!s) return;
+      ensureAudio(); if(AC && AC.state==='suspended') AC.resume();
+      if(!s.pots[i]){
+        var def=CX[s.selectedSeed];
+        if(!s.unlocked[s.selectedSeed]){ toast('その種はまだ手に入れていません。カードから手に入れてください。'); return; }
+        s.pots[i]={ id:s.selectedSeed, stage:0, growth:0, happy:0.7 };
+        toast(def.name+'の種をまきました。温度 '+cxTemp()+'℃・湿度 '+cxHum()+'%。鮮度が命、温かく見守りましょう。'); playBlip(440,660);
+      } else {
+        var d2=CX[s.pots[i].id], p2=s.pots[i];
+        var msg=d2.name+'（'+cxStageName(p2)+'）・元気度 '+Math.round(p2.happy*100)+'%';
+        if(p2.happy<0.45) msg+='。適温 '+d2.temp[0]+'〜'+d2.temp[1]+'℃／湿度 '+d2.hum[0]+'〜'+d2.hum[1]+'% に近づけると喜びます。';
+        toast(msg);
+      }
+      renderCaudex(); save();
     }
 
-
+    /* ================= caudex house drawing (pixel art, like the moss garden) ================= */
+    var cxCv=null, cxCtx=null;
+    function cxRect(x,y,w,h,c){ cxCtx.fillStyle=c; cxCtx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); }
+    function cxLeaf(cx,cy,len,ang,c){
+      var x2=cx+Math.cos(ang)*len, y2=cy+Math.sin(ang)*len;
+      var mx=cx+Math.cos(ang)*len*0.5, my=cy+Math.sin(ang)*len*0.5, px=Math.cos(ang+Math.PI/2)*4.5, py=Math.sin(ang+Math.PI/2)*4.5;
+      cxCtx.fillStyle=c; cxCtx.beginPath(); cxCtx.moveTo(cx,cy); cxCtx.lineTo(mx+px,my+py); cxCtx.lineTo(x2,y2); cxCtx.lineTo(mx-px,my-py); cxCtx.closePath(); cxCtx.fill();
+      cxCtx.fillStyle='rgba(0,0,0,.35)'; cxCtx.fillRect(Math.round(x2)-1,Math.round(y2)-1,3,3);
+    }
+    function drawCxPlant(cx, baseY, pot, t, i){
+      var def=CX[pot.id], st=pot.stage, happy=pot.happy;
+      var green = happy>0.45 ? '#4c9a44' : '#7a8a63', green2 = happy>0.45 ? '#6fbf5a' : '#93a37e';
+      if(st===0){ cxRect(cx-8,baseY-4,4,3,'#6b543a'); cxRect(cx+3,baseY-4,4,3,'#5d4832'); cxRect(cx-1,baseY-5,3,3,'#77603f'); return; }
+      if(st===1){ cxRect(cx-1,baseY-14,3,12,'#5f8f3e'); cxRect(cx-8,baseY-18,7,4,green2); cxRect(cx+2,baseY-18,7,4,green); return; }
+      var sc = st===2 ? 0.45 : (st===3 ? 0.72 : 1);
+      if(def.form==='agave'){
+        var n = st===2?5:(st===3?7:9), L=(st===2?20:(st===3?30:40));
+        for(var k=0;k<n;k++){
+          var a = -Math.PI/2 + (k-(n-1)/2)*0.34;
+          cxLeaf(cx, baseY-2, L*sc*(1-Math.abs(k-(n-1)/2)*0.09), a, k%2? def.leaf : green);
+          cxCtx.strokeStyle=def.edge; cxCtx.lineWidth=1;
+        }
+        if(st>=3){ cxRect(cx-2,baseY-8,4,4,def.edge); }
+        return;
+      }
+      if(def.form==='adenium' || def.form==='pachypus'){
+        var tw = def.form==='adenium'? 16:10, th=26*sc;
+        cxRect(cx-tw/2, baseY-th, tw, th, def.form==='adenium' ? '#c2a184' : '#a08b62');
+        cxRect(cx-tw/2+2, baseY-th, 4, th, 'rgba(255,255,255,.25)');
+        cxRect(cx-10*sc, baseY-th-8*sc, 5, 10*sc, def.form==='adenium' ? '#b28f6e' : '#97835c');
+        cxRect(cx+5*sc, baseY-th-10*sc, 5, 12*sc, def.form==='adenium' ? '#b28f6e' : '#97835c');
+        for(var j=0;j<5;j++){ var lx=cx-12+j*6, ly=baseY-th-12*sc+((j%2)*3); cxRect(lx,ly,5,4,j%2?green:green2); }
+        if(def.form==='adenium' && st===4){ cxRect(cx-9,baseY-th-16,4,4,'#e87a9a'); cxRect(cx+6,baseY-th-18,4,4,'#e87a9a'); cxRect(cx,baseY-th-20,4,4,'#f2a0b8'); }
+        if(def.form==='pachypus' && st>=3){ for(var v=0;v<4;v++){ cxRect(cx+8+v*4, baseY-th-14-v*3, 4,4, v%2?green:green2); } }
+        return;
+      }
+      /* pachypodium forms */
+      var rowsDef = { round:[30,38,40,34,22], tall:[20,25,26,20,13], flat:[42,44,34], dome:[32,39,37,27] }[def.shape||'round'];
+      var rh = def.shape==='flat' ? 7 : 9, totalH = rowsDef.length*rh*sc;
+      for(var r=0;r<rowsDef.length;r++){
+        var w=rowsDef[r]*sc, y=baseY-(r+1)*rh*sc;
+        cxRect(cx-w/2, y, w, rh*sc, r%2? '#b3ac93' : '#bcb59c');
+        cxRect(cx-w/2, y, 3, rh*sc, 'rgba(255,255,255,.28)');
+        cxRect(cx-w/2-1, y+2, 2,2,'#efe9d6'); cxRect(cx+w/2-1, y+2, 2,2,'#efe9d6');
+      }
+      var topY = baseY-totalH;
+      var branches = def.shape==='flat'?3:(def.shape==='dome'?4:3);
+      for(var b=0;b<branches;b++){
+        var bx = cx + (b-(branches-1)/2)*10*sc;
+        cxRect(bx-2, topY-7*sc, 4, 8*sc, '#a8a184');
+        for(var lf=0;lf<4;lf++){ cxRect(bx-7+lf*4, topY-12*sc+((lf%2)*2), 5,3, lf%2?green:green2); }
+      }
+      if(st===4 && def.shape!=='flat'){ cxRect(cx-2, topY-18*sc, 4,4,'#e8c85a'); }
+    }
+    function drawCxHouse(){
+      if(!state || !state.caudex) return;
+      if(!cxCv){ cxCv=$('cxGarden'); if(!cxCv) return; cxCtx=cxCv.getContext('2d'); }
+      if($('caudexScreen').hidden) return;
+      var s=state.caudex, W=448, H=280, t=frame;
+      var light=s.light, hum=cxHum(), temp=cxTemp();
+      /* sky / glass background by light */
+      if(light===0){ cxRect(0,0,W,H,'#77836d'); cxRect(0,0,W,90,'#66755e'); }
+      else if(light===1){ cxRect(0,0,W,H,'#bcd9a0'); cxRect(0,0,W,90,'#a5cc8d'); }
+      else { cxRect(0,0,W,H,'#f2b95e'); cxRect(0,0,W,100,'#f7cf6b'); cxRect(0,100,W,H-100,'#eaa94e'); }
+      /* sun */
+      if(light>=1){
+        var sx=392, sy=42, sr= light===2?24:16;
+        cxCtx.fillStyle= light===2 ? '#ffdf5e' : '#fdf3b0'; cxCtx.beginPath(); cxCtx.arc(sx,sy,sr,0,6.29); cxCtx.fill();
+        cxCtx.fillStyle='rgba(255,220,90,.5)';
+        for(var ri=0;ri<8;ri++){ var ra=t*0.01+ri*0.785; cxCtx.fillRect(sx+Math.cos(ra)*(sr+5)-2, sy+Math.sin(ra)*(sr+5)-2, 4,4); }
+      }
+      /* glass panes */
+      cxCtx.fillStyle='rgba(255,255,255,.13)'; cxCtx.fillRect(148,0,3,H); cxCtx.fillRect(298,0,3,H); cxCtx.fillRect(0,138,W,3);
+      /* shelves */
+      for(var row=0; row<2; row++){
+        var shelfY=128+row*140;
+        cxRect(6,shelfY,436,10,'#7c5c38'); cxRect(6,shelfY,436,3,'#96754c');
+        if(s.koshi){ cxRect(14,shelfY-6,420,5,'rgba(70,140,190,.55)'); }
+      }
+      /* pots + plants */
+      for(var i=0;i<6;i++){
+        var col=i%3, rw=(i/3)|0;
+        var cxp=col*149+75, potY=84+rw*140, potBase=124+rw*140;
+        /* pot (terracotta) */
+        cxRect(cxp-26,potY,52,8,'#b56545'); cxRect(cxp-23,potY+8,46,10,'#a5573a'); cxRect(cxp-19,potY+18,38,12,'#9c5136'); cxRect(cxp-15,potY+30,30,10,'#8f4a31');
+        cxRect(cxp-24,potY+1,48,4,'#4a3826');
+        var pot=s.pots[i];
+        if(pot){ drawCxPlant(cxp, potY+2, pot, t, i); }
+        else { cxCtx.fillStyle='rgba(30,40,25,.45)'; cxCtx.font='11px sans-serif'; cxCtx.textAlign='center'; cxCtx.fillText('空きポット', cxp, potY+24); }
+        /* name plate */
+        if(pot){ cxRect(cxp-24,potBase-16,48,11,'rgba(251,253,244,.85)'); cxCtx.fillStyle='#33402c'; cxCtx.font='9px sans-serif'; cxCtx.textAlign='center'; cxCtx.fillText(CX[pot.id].name.slice(0,7), cxp, potBase-7); }
+      }
+      /* heat shimmer when hot */
+      if(temp>=27){
+        cxCtx.strokeStyle='rgba(255,120,40,.35)'; cxCtx.lineWidth=2; cxCtx.beginPath();
+        for(var hx=20;hx<W-10;hx+=56){ for(var hy=0;hy<10;hy+=3){ var wx=hx+Math.sin(t*0.25+hy*0.9+hx)*3; if(hy===0) cxCtx.moveTo(wx,108-hy*2); else cxCtx.lineTo(wx,108-hy*2); } }
+        cxCtx.stroke();
+        cxRect(0,0,W,H,'rgba(255,130,30,.07)');
+      }
+      /* humidity: droplets on the glass + fog */
+      if(hum>=68){
+        var dr = rng(1234), n = Math.round((hum-58)*1.5);
+        for(var d=0; d<n; d++){
+          var dx=dr()*W, dy=dr()*H, ds=dr()<0.3?4:3;
+          cxCtx.fillStyle='rgba(215,240,255,.85)'; cxCtx.fillRect(dx,dy,ds,ds+1);
+          cxCtx.fillStyle='rgba(255,255,255,.9)'; cxCtx.fillRect(dx,dy,1,1);
+        }
+        if(hum>=85){ cxRect(0, 40+Math.sin(t*0.03)*8, W, 26, 'rgba(255,255,255,.13)'); cxRect(0, 180+Math.cos(t*0.025)*8, W, 30, 'rgba(255,255,255,.10)'); }
+      }
+      /* vent breeze */
+      if(s.vent){ cxCtx.fillStyle='rgba(255,255,255,.6)'; for(var vb=0;vb<5;vb++){ var vx=(t*2.4+vb*83)%(W+16)-8; cxCtx.fillRect(vx, 24+vb*48, 6,2); } }
+    }
     /* ================= story data ================= */
     /* Lines: {who, text, note} — note lines render as grandma's notebook / letter. */
     var STORY = [
@@ -1640,6 +1764,13 @@
     $('cxKoshiBtn').addEventListener('click', function(){ state.caudex.koshi=!state.caudex.koshi; toast(state.caudex.koshi?'腰水を始めました。湿度が上がります。':'腰水を止めました。'); renderCaudex(); save(); });
     $('cxVentBtn').addEventListener('click', function(){ state.caudex.vent=!state.caudex.vent; toast(state.caudex.vent?'換気中です。湿度が下がり、蒸れを防ぎます。':'換気を止めました。'); renderCaudex(); save(); });
     $('cxMistBtn').addEventListener('click', function(){ state.caudex.mistBoost=Math.min(20,(state.caudex.mistBoost||0)+14); toast('ハウスに霧吹きしました。しばらく湿度が上がります。'); renderCaudex(); save(); });
+    $('cxGarden').addEventListener('click', function(ev){
+      var rect=$('cxGarden').getBoundingClientRect();
+      var px=(ev.clientX-rect.left)/rect.width*448, py=(ev.clientY-rect.top)/rect.height*280;
+      var col=Math.floor(px/149), row=Math.floor(py/140);
+      if(col<0||col>2||row<0||row>1) return;
+      cxPotTap(row*3+col);
+    });
 
     /* ================= story UI ================= */
     $('storyClose').addEventListener('click', function(){
@@ -1696,7 +1827,7 @@
     } else if(!state.seenHelp) $('helpOverlay').hidden=false;
     else setTimeout(checkStory, 800);
     setInterval(tick, 1500);
-    (function loop(){ if(breeze>0) breeze--; draw(); requestAnimationFrame(loop); })();
+    (function loop(){ if(breeze>0) breeze--; draw(); drawCxHouse(); requestAnimationFrame(loop); })();
     /* gentle breeze scheduler */
     setInterval(function(){
       if(breeze<=0 && Math.random()<0.6){ breeze = 200; }
